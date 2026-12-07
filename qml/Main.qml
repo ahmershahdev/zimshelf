@@ -140,25 +140,34 @@ Controls.ApplicationWindow {
 
     function startReading(url) {
         readingSource = archive.source
-        readingArticle = archive.articleReference(url)
+        readingArticle = archive.articleReference(reader.url) || archive.articleReference(url)
         readingOffset = 0
-        restoringPosition = url.toString() === resumeUrl && resumeOffset > 0
+        restoringPosition = resumeOffset > 0 && resumeUrl.length > 0
+            && reader.url.toString().split("#")[0] === resumeUrl.split("#")[0]
         resumeUrl = ""
-        if (!restoringPosition) {
+        if (restoringPosition) {
+            readingOffset = resumeOffset
+            readingRestore.restart()
+        } else {
             readingTimer.restart()
             trackReadingPosition()
-            return
         }
+    }
 
-        const position = resumeOffset
+    function restoreReadingPosition() {
+        if (!restoringPosition || reader.loading)
+            return
+
+        const position = readingOffset
         const article = readingArticle
         const source = readingSource.toString()
-        readingOffset = position
         reader.runJavaScript(`(() => {
             const page = document.scrollingElement;
-            if (page) page.scrollTop = (page.scrollHeight - page.clientHeight) * ${position};
+            if (!page || page.scrollHeight <= page.clientHeight) return false;
+            page.scrollTop = (page.scrollHeight - page.clientHeight) * ${position};
+            return true;
         })()`, WebEngineScript.ApplicationWorld, function (result) {
-            if (window.readingSource.toString() === source && window.readingArticle === article) {
+            if (result && window.readingSource.toString() === source && window.readingArticle === article) {
                 window.restoringPosition = false
                 readingTimer.restart()
             }
@@ -196,6 +205,12 @@ Controls.ApplicationWindow {
         id: readingTimer
         interval: 350
         onTriggered: window.saveReadingPosition()
+    }
+
+    Timer {
+        id: readingRestore
+        interval: 220
+        onTriggered: window.restoreReadingPosition()
     }
 
     function submitSearch() {
@@ -721,6 +736,9 @@ Controls.ApplicationWindow {
                     settings.focusOnNavigationEnabled: false
                     onScrollPositionChanged: window.trackReadingPosition()
                     onUrlChanged: window.trackReadingPosition()
+                    onContentsSizeChanged: if (window.restoringPosition) readingRestore.restart()
+                    onWidthChanged: if (window.restoringPosition) readingRestore.restart()
+                    onHeightChanged: if (window.restoringPosition) readingRestore.restart()
 
                     onNavigationRequested: function (request) {
                         if (window.archive.owns(request.url) || request.url.toString() === "about:blank")
@@ -733,6 +751,7 @@ Controls.ApplicationWindow {
                     onLoadingChanged: function (load) {
                         if (load.status === WebEngineView.LoadStartedStatus) {
                             window.saveReadingPosition()
+                            readingRestore.stop()
                             window.readingArticle = ""
                             window.restoringPosition = false
                             window.articleError = ""
