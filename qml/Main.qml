@@ -520,6 +520,16 @@ Controls.ApplicationWindow {
 
     Shortcut { sequence: StandardKey.Open; onActivated: filePicker.open() }
     Shortcut { sequence: StandardKey.Find; onActivated: window.focusSearch() }
+    Shortcut {
+        sequence: "Ctrl+D"
+        enabled: window.canSaveArticle && window.reader.visible
+        onActivated: window.toggleBookmark()
+    }
+    Shortcut {
+        sequence: "Ctrl+Shift+H"
+        enabled: window.canSaveArticle && window.reader.visible
+        onActivated: window.highlightSelection()
+    }
 
     component ShelfLabel: Text {
         color: window.muted

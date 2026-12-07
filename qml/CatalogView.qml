@@ -18,12 +18,15 @@ ColumnLayout {
         catalog.search(query.text)
     }
 
-    onVisibleChanged: {
-        if (visible && !started) {
+    function startIfVisible() {
+        if (visible && !started && results) {
             started = true
             search()
         }
     }
+
+    Component.onCompleted: startIfVisible()
+    onVisibleChanged: startIfVisible()
 
     spacing: 10
 

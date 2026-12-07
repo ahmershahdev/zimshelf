@@ -27,9 +27,9 @@ Item {
     signal searchRequested()
 
     onPageChanged: {
-        if (showingCatalog)
+        if (page === 2)
             catalogueVisited = true
-        if (showingCollections)
+        if (page === 3)
             collectionsVisited = true
     }
 
