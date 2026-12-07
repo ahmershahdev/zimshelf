@@ -9,10 +9,11 @@
 - Search the active archive using its full-text index or title suggestions for an archive without a full-text index. Result lists show up to 60 entries.
 - Archives opened successfully appear in the persistent library. Save an article or section from the reader toolbar, and reopen it from the Bookmarks tab.
 - Removing a library shortcut leaves the original archive and its bookmarks available. Records use the original local archive location.
+- Browse or search the Kiwix catalogue in Library → Catalogue. Successful downloads enter the library and can be opened offline. Cancelled or failed transfers do not publish an archive.
 - At narrow widths, the reader and search panel share the available space through explicit view switching.
 - Search results and the welcome screen use the custom QML scrollbar. Archive HTML uses CSS scrollbars and text selection. The search field uses Qt selection colors.
 
-Ctrl+O opens the file picker and Ctrl+F focuses archive search. The reader handles archive HTML with scripts and external requests disabled, so features in an archive that depend on them may be unavailable. Catalogue downloads and a Flatpak package are on the roadmap.
+Ctrl+O opens the file picker and Ctrl+F focuses archive search. The reader handles archive HTML with scripts and external requests disabled, so features in an archive that depend on them may be unavailable. The catalogue and downloads require an internet connection. A Flatpak package is on the roadmap.
 
 ## Build
 
@@ -30,6 +31,7 @@ cmake --build build
 - `src/main.cpp` initializes Qt WebEngine, registers the internal archive URL scheme and request interceptor, and loads the main QML window.
 - `src/archive.h` exposes archive state, open and search actions, and archive URLs to QML. `src/archive.cpp` uses libkiwix for archive metadata and libzim to read entries and search. Each open archive has a unique host. Search runs on a worker thread and discards outdated results when the query or archive changes.
 - `src/shelfstore.cpp` persists archive shortcuts and bookmarks with QSettings. A bookmark combines a local archive file with an article reference independent of the reader's session.
+- `src/catalog.cpp` searches the Kiwix OPDS catalogue over HTTPS, streams ZIM downloads into temporary files, and adds completed archives to the library.
 - `qml/Main.qml` implements the welcome view, responsive search panel, file picker, reader toolbar, and WebEngine view. `qml/LibraryView.qml` displays saved archives and bookmarks. `qml/ShelfButton.qml` and `qml/ShelfScrollBar.qml` style reusable controls. `qml/ShelfArtwork.qml` draws the welcome illustration.
 - `assets/reader.css` adds scrollbar colors, text selection, and base spacing to archive HTML. Archive styles can affect the article layout. `assets/zimshelf-logo.png` supplies the toolbar mark and window icon.
 

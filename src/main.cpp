@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "archive.h"
+#include "catalog.h"
 #include "shelfstore.h"
 
 #include <QCommandLineParser>
@@ -54,10 +55,12 @@ int main(int argc, char *argv[])
     parser.process(app);
 
     ArchiveReader archive;
+    Catalog catalog;
     ShelfStore shelf;
     QObject::connect(&archive, &ArchiveReader::archiveChanged, &shelf, [&archive, &shelf] {
         shelf.rememberArchive(archive.source(), archive.title());
     });
+    QObject::connect(&catalog, &Catalog::archiveSaved, &shelf, &ShelfStore::rememberArchive);
     OfflineRequests offline;
     auto *profile = QQuickWebEngineProfile::defaultProfile();
     profile->installUrlSchemeHandler(ArchiveReader::scheme, &archive);
@@ -72,6 +75,7 @@ int main(int argc, char *argv[])
     {
         QQmlApplicationEngine engine;
         engine.setInitialProperties({{QStringLiteral("archive"), QVariant::fromValue(&archive)},
+                                     {QStringLiteral("catalog"), QVariant::fromValue(&catalog)},
                                      {QStringLiteral("shelf"), QVariant::fromValue(&shelf)}});
         engine.loadFromModule(QStringLiteral("ZimShelf"), QStringLiteral("Main"));
         status = engine.rootObjects().isEmpty() ? EXIT_FAILURE : app.exec();

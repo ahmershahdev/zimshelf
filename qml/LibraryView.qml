@@ -9,7 +9,10 @@ Item {
     id: library
 
     required property var shelf
-    property bool showingBookmarks: false
+    required property var catalog
+    property int page: 0
+    readonly property bool showingBookmarks: page === 1
+    readonly property bool showingCatalog: page === 2
     readonly property bool compact: width < 620
     readonly property var records: showingBookmarks ? shelf.bookmarks : shelf.archives
 
@@ -35,22 +38,34 @@ Item {
         }
 
         RowLayout {
+            Layout.fillWidth: true
             spacing: 8
 
             ShelfButton {
                 text: qsTr("Archives")
-                primary: !library.showingBookmarks
+                horizontalPadding: library.compact ? 8 : 15
+                primary: library.page === 0
                 Accessible.checkable: true
-                Accessible.checked: !library.showingBookmarks
-                onClicked: library.showingBookmarks = false
+                Accessible.checked: primary
+                onClicked: library.page = 0
             }
 
             ShelfButton {
                 text: qsTr("Bookmarks")
+                horizontalPadding: library.compact ? 8 : 15
                 primary: library.showingBookmarks
                 Accessible.checkable: true
-                Accessible.checked: library.showingBookmarks
-                onClicked: library.showingBookmarks = true
+                Accessible.checked: primary
+                onClicked: library.page = 1
+            }
+
+            ShelfButton {
+                text: qsTr("Catalogue")
+                horizontalPadding: library.compact ? 8 : 15
+                primary: library.showingCatalog
+                Accessible.checkable: true
+                Accessible.checked: primary
+                onClicked: library.page = 2
             }
         }
 
@@ -61,7 +76,7 @@ Item {
         }
 
         Text {
-            visible: library.records.length === 0
+            visible: !library.showingCatalog && library.records.length === 0
             Layout.fillWidth: true
             text: library.showingBookmarks ? qsTr("No bookmarks yet. Use Save page while reading.")
                                           : qsTr("Open a ZIM file to add it to your library.")
@@ -71,7 +86,7 @@ Item {
         }
 
         ShelfButton {
-            visible: library.records.length === 0 && !library.showingBookmarks
+            visible: library.page === 0 && library.records.length === 0
             text: qsTr("Choose a ZIM file")
             primary: true
             onClicked: library.importRequested()
@@ -80,6 +95,7 @@ Item {
         ListView {
             id: list
 
+            visible: !library.showingCatalog
             Layout.fillWidth: true
             Layout.fillHeight: true
             model: library.records
@@ -148,6 +164,14 @@ Item {
                     }
                 }
             }
+        }
+
+        CatalogView {
+            visible: library.showingCatalog
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            catalog: library.catalog
+            onOpenRequested: source => library.openRequested(source, "")
         }
     }
 }

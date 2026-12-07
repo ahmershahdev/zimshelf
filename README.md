@@ -16,6 +16,12 @@ Opening a readable ZIM adds it to **Library → Archives**. The library remember
 
 Removing an archive from the library removes its shortcut and leaves its ZIM file and bookmarks on disk. If you move a ZIM, open it again from its new location.
 
+## Download an archive
+
+Open **Library → Catalogue** to browse or search the Kiwix catalogue. Each result shows its download size when Kiwix provides one. Select **Download** and wait for it to finish, then open the archive from the download status or the **Archives** tab. You can cancel an in-progress download and start it again later.
+
+Downloads are stored in the `archives` folder under ZimShelf's application data directory. The **Archives** tab shows each file's location. Catalogue searches and downloads require an internet connection. You can read the downloaded ZIM offline.
+
 ## Build from source
 
 Use a Linux development environment with a C++17 compiler, CMake 3.21 or later, pkg-config, Qt 6.8 or later (Quick, Quick Controls, Quick Dialogs, Concurrent, and WebEngine Quick), KDE Frameworks 6 Kirigami, libzim 9 or later, and libkiwix 14 or later. Install both the development packages and the corresponding QML modules.
@@ -58,7 +64,7 @@ On Debian, the database commands are provided by `shared-mime-info` and `desktop
 
 ## Roadmap
 
-The reader, persistent library, and bookmarks are implemented. Kiwix catalogue downloads and Flatpak packaging are planned.
+The reader, persistent library, bookmarks, and Kiwix catalogue downloads are implemented. Flatpak packaging is planned.
 
 ## Project information
 

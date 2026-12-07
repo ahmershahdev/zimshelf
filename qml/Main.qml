@@ -12,6 +12,7 @@ Controls.ApplicationWindow {
     id: window
 
     required property var archive
+    required property var catalog
     required property var shelf
     readonly property bool hasArchive: archive.sourceKey.length > 0
     readonly property bool compact: width < 760
@@ -202,6 +203,7 @@ Controls.ApplicationWindow {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: window.showLibrary
+            catalog: window.catalog
             shelf: window.shelf
             onImportRequested: filePicker.open()
             onOpenRequested: (source, article) => window.openArchive(source, article)
