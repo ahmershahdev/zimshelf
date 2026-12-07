@@ -1,20 +1,24 @@
 # User Guide
 
-## Open and read
+## Open your first archive
 
-Choose **Open archive**, select a `.zim` file, and follow links inside the archive. Use **Contents** for the entry page. After reading, the library reopens the last article and restores its scroll position. **Reader settings** controls text size, line spacing, and dark pages.
+1. Choose **Open archive** and select a `.zim` file.
+2. Follow links inside the archive. Use **Contents** to return to its entry page.
+3. Reopen the archive from **Library → Archives** to resume the last article at its saved scroll position.
 
-The app opens maximized and can be resized. On a narrow screen, switch between the search and reader panels with the top navigation.
+The app opens maximized. On a narrow screen, use the top navigation to switch between **Search** and **Reader**. Open **Reader settings** for text size, line spacing, and dark pages.
 
 ## Find and save articles
 
 Use **Current** for the open archive or **All archives** to search the library. **Filters** in the library search narrows results by archive and archive language. If the archive does not carry a full-text index, ZimShelf searches its title suggestions.
 
-- **Save page** or **Ctrl+D** bookmarks the current reading position.
-- **Save options → Highlight selection** or **Ctrl+Shift+H** saves selected text.
-- **Save options → Add to collection** files the article in a named collection. Use the collection's **Edit** menu to add a note or change order.
+| Save | Reader action | Shortcut |
+| --- | --- | --- |
+| Reading position | **Save page** | **Ctrl+D** |
+| Selected text | **Save options → Highlight selection** | **Ctrl+Shift+H** |
+| Article in a named collection | **Save options → Add to collection** | |
 
-Manage saved items from **Library**.
+Manage saved items from **Library**. Use a collection’s **Edit** menu to add a note or change article order.
 
 ## Download and manage storage
 

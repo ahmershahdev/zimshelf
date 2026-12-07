@@ -1,44 +1,45 @@
+<img src="assets/zimshelf-logo.png" width="64" height="64" alt="">
+
 # ZimShelf
 
-<img src="assets/zimshelf-logo.png" width="88" alt="ZimShelf">
+**An offline ZIM reader for Linux.** Search across saved archives, resume where you left off, and keep bookmarks, highlights, and reading collections on your device.
 
-ZimShelf is a native Linux desktop app for reading and organizing ZIM archives, including offline Wikipedia collections from [Kiwix](https://kiwix.org). It uses Qt and Kirigami, opens maximized, and adapts to narrow Plasma windows. The project is independent of Kiwix.
+[Download](https://github.com/ahmershahdev/zimshelf/releases) · [Project site](https://ahmershahdev.github.io/zimshelf/) · [Project details](http://ahmershah.dev/projects/zimshelf) · [GitHub Wiki](https://github.com/ahmershahdev/zimshelf/wiki)
 
-[Releases](https://github.com/ahmershahdev/zimshelf/releases) · [User guide](docs/wiki/User-Guide.md) · [Architecture and data model](docs/wiki/Architecture.md) · [Testing](docs/wiki/Testing.md)
+![ZimShelf displaying the Field atlas, with archive search and reader controls](docs/images/reader.png)
 
-## Screenshots
+[View screenshots of the library and storage panel](docs/wiki/Screenshots.md).
 
-![ZimShelf reading the Field atlas with archive search and reader controls](docs/images/reader.png)
+## Get started
 
-[View the library and storage screenshots](docs/wiki/Screenshots.md).
+1. Download the Debian 13 package for your architecture from [GitHub Releases](https://github.com/ahmershahdev/zimshelf/releases). You can also [build from source](#build-from-source) or [build the Flatpak](#build-and-install-the-flatpak).
+2. Open ZimShelf and choose **Open archive** to select a local `.zim` file. To get another archive from Kiwix, open **Library → Catalogue**.
+3. Search the current archive or switch to **All archives**. Use **Save page** for a bookmark or **Save options** for highlights and collections.
 
-## Read an archive
+## Reading and library tools
 
-The live demonstration uses the [Field atlas example](examples/field-atlas), a small collection of offline articles you can navigate and search.
+| Task | Where to find it |
+| --- | --- |
+| Reopen the last article and reading position | **Library → Archives** |
+| Adjust type size, spacing, and dark pages | **Reader settings** |
+| Search by archive or language | **All archives → Filters** |
+| Organize saved passages and articles | **Library → Bookmarks**, **Highlights**, or **Collections** |
+| Check archive health and manage partial downloads | **Library → Storage** |
 
-Choose **Open archive** and select a local `.zim` file. ZimShelf opens the archive's start page and keeps article links and assets inside the archive. Search looks through article content when the archive has a full-text index and falls back to titles when it does not. **Ctrl+O** opens an archive and **Ctrl+F** focuses search.
+<details>
+<summary>Reader behavior, shortcuts, and local storage</summary>
 
-The interface adapts to narrow windows. Use **Search** and **Reader** to switch between views on a narrow screen. **Reader settings** saves your choices for text size, line spacing, and dark pages across launches.
+ZimShelf uses Qt and Kirigami. It opens maximized and adapts to narrow Plasma windows, where **Search** and **Reader** switch between panels. **Ctrl+O** opens an archive, **Ctrl+F** focuses search, and **Contents** opens the archive’s start page. The screenshots use the [Field atlas example](examples/field-atlas).
 
-## Library and saved reading
-
-Opening a readable ZIM adds it to **Library → Archives**. The library remembers the original file location across launches. In the reader, choose **Save page** to bookmark the current article or section. Open saved pages from **Library → Bookmarks**, even when their archive is closed.
-
-Reopen an archive from the library to continue from its last article and scroll position. **Contents** opens its start page.
-
-Choose **Search library** to find an article across saved archives. The reader's **Current** and **All archives** controls switch search scope. Library search returns up to 12 matches per archive, with a maximum of 180 results.
-
-In **All archives → Filters**, narrow a search by archive or by the languages declared in archive metadata. Use **Save options** to highlight selected text or add an article to a collection. Collections support notes, ordering and articles from multiple archives. Find saved items under **Library → Bookmarks**, **Highlights**, or **Collections**.
+Search uses an archive’s full-text index when available and falls back to titles. Library search returns up to 12 results per archive and 180 total. Language filters use archive metadata. Collections support notes, ordering, and articles from multiple archives.
 
 Removing an archive from the library removes its shortcut and leaves its ZIM file and bookmarks on disk. If you move a ZIM, open it again from its new location.
 
-## Download an archive
-
-Open **Library → Catalogue** to browse or search the Kiwix catalogue. Each result shows its download size when Kiwix provides one. Select **Download**, then open the finished archive from the download status or the **Archives** tab. Choose **Pause** to stop a transfer. **Unfinished downloads** lets you resume later, even after restarting ZimShelf, when the server supports downloads by byte range and supplies a reliable file validator.
+Catalogue results show download sizes when available. Finished archives appear in **Archives**. Use **Pause** to stop a transfer, then resume it from **Unfinished downloads**, including after a restart, when the server supports byte ranges and confirms the file is unchanged. Discarding a partial download requires confirmation.
 
 Downloads are stored in the `archives` folder under ZimShelf's application data directory. The **Archives** tab shows each file's location. Catalogue searches and downloads require an internet connection. You can read the downloaded ZIM offline.
 
-Open **Library → Storage** to check for missing, unreadable or invalid files, see archive sizes and download-drive space, and resume or discard a partial download. Discard requires confirmation.
+</details>
 
 ## Build from source
 
@@ -101,6 +102,8 @@ flatpak run --file-forwarding io.github.ahmershahdev.zimshelf @@ /path/to/archiv
 
 ## Project information
 
+- [User guide](docs/wiki/User-Guide.md)
+- [Architecture and data model](docs/wiki/Architecture.md)
 - [Contributing](CONTRIBUTING.md)
 - [Code of conduct](CODE_OF_CONDUCT.md)
 - [Security policy](SECURITY.md)
@@ -110,4 +113,4 @@ flatpak run --file-forwarding io.github.ahmershahdev.zimshelf @@ /path/to/archiv
 - [Expanded project reference](llms-full.txt)
 - [GNU GPL v3 license text](LICENSE)
 
-ZimShelf is licensed under GPL-3.0-or-later. Content inside a ZIM archive is governed by its own licensing terms.
+ZimShelf is licensed under GPL-3.0-or-later and is independent of [Kiwix](https://kiwix.org). Content inside a ZIM archive is governed by its own licensing terms.

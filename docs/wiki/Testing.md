@@ -9,12 +9,31 @@ The Docker Compose suite runs four isolated user journeys. The reader uses the a
 | Librarian | Cross-archive search, language metadata, missing and invalid files, storage information |
 | Downloader | HTTPS catalogue, duplicate request coalescing, progress, pause, resume and downloaded bytes |
 
-Run `docker compose build reader`, then run `docker compose up --no-build`. The coverage service starts after all four journeys succeed. To begin with a new coverage store, set `ZIMSHELF_QA_BUILD_VOLUME` to a fresh Docker volume name before starting Compose.
+## Run in Docker
 
-Use `cmake -S . -B build -DZIMSHELF_BUILD_TESTS=ON -DZIMSHELF_COVERAGE=ON`, `cmake --build build`, and `ctest --test-dir build --output-on-failure` to run the checks directly on Linux. Run `python3 tests/coverage_report.py . build` for the C++ line and branch report. QML, HTML and platform code have separate verification paths and are outside the GCC coverage report.
+```sh
+docker compose build reader
+docker compose up --no-build
+```
 
-The downloader journey uses a local HTTPS fixture with byte-range support. The Compose test containers have no external network access.
+The coverage service starts after all four journeys succeed. For a fresh coverage run, set `ZIMSHELF_QA_BUILD_VOLUME` to a new Docker volume name before starting Compose. The downloader journey uses a local HTTPS fixture with byte-range support. The Compose test containers have no external network access.
+
+## Run on Linux
+
+```sh
+cmake -S . -B build -DZIMSHELF_BUILD_TESTS=ON -DZIMSHELF_COVERAGE=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
+python3 tests/coverage_report.py . build
+```
+
+GCC measures C++ line and branch coverage. The QML interface, HTML, and platform behavior use separate verification paths.
 
 ## ZimShelf 0.2.0 verification
 
-All four journeys passed in separate network-isolated Debian 13 containers. GCC recorded 835 of 1,005 C++ lines covered (83.1%) and 1,241 of 2,890 branches (42.9%). The catalogue journey verified byte-for-byte download resumption against the local HTTPS fixture.
+All four journeys passed in separate network-isolated Debian 13 containers. The catalogue journey verified byte-for-byte download resumption against the local HTTPS fixture.
+
+| C++ coverage | Covered | Percentage |
+| --- | ---: | ---: |
+| Lines | 835 of 1,005 | 83.1% |
+| Branches | 1,241 of 2,890 | 42.9% |
