@@ -3,17 +3,18 @@ cmake_minimum_required(VERSION 3.21)
 project(ZimShelf VERSION 0.1.0 LANGUAGES CXX)
 
 include(GNUInstallDirs)
-find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent Quick QuickControls2 WebEngineQuick)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent Network Quick QuickControls2 WebEngineQuick)
 find_package(KF6Kirigami REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(ZIM REQUIRED IMPORTED_TARGET libzim>=9)
 pkg_check_modules(KIWIX REQUIRED IMPORTED_TARGET libkiwix>=14)
 
 qt_standard_project_setup(REQUIRES 6.8)
-qt_add_executable(zimshelf src/main.cpp src/archive.cpp src/archive.h src/shelfstore.cpp src/shelfstore.h)
+qt_add_executable(zimshelf src/main.cpp src/archive.cpp src/archive.h src/catalog.cpp src/catalog.h
+    src/shelfstore.cpp src/shelfstore.h)
 target_compile_features(zimshelf PRIVATE cxx_std_17)
 target_link_libraries(zimshelf PRIVATE
-    Qt6::Concurrent Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick
+    Qt6::Concurrent Qt6::Network Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick
     PkgConfig::ZIM PkgConfig::KIWIX
 )
 
