@@ -28,3 +28,12 @@ qt_add_qml_module(zimshelf URI ZimShelf ${qml_import_options}
 qt_add_resources(zimshelf assets PREFIX "/" FILES assets/reader.css assets/zimshelf-logo.png)
 
 install(TARGETS zimshelf RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(desktop_id io.github.ahmershahdev.zimshelf)
+    target_compile_definitions(zimshelf PRIVATE ZIMSHELF_DESKTOP_ID="${desktop_id}")
+    install(FILES packaging/${desktop_id}.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES packaging/${desktop_id}.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/mime/packages)
+    install(FILES assets/zimshelf-logo.png DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps
+        RENAME ${desktop_id}.png)
+endif()

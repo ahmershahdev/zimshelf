@@ -40,6 +40,9 @@ int main(int argc, char *argv[])
     QCoreApplication::setApplicationName(QStringLiteral("ZimShelf"));
     QCoreApplication::setOrganizationName(QStringLiteral("ZimShelf"));
     QCoreApplication::setApplicationVersion(QStringLiteral("0.1.0"));
+#ifdef ZIMSHELF_DESKTOP_ID
+    QGuiApplication::setDesktopFileName(QStringLiteral(ZIMSHELF_DESKTOP_ID));
+#endif
     QGuiApplication::setWindowIcon(QIcon(QStringLiteral(":/assets/zimshelf-logo.png")));
     QQuickStyle::setStyle(QStringLiteral("Basic"));
 

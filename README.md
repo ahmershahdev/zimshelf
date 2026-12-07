@@ -44,6 +44,18 @@ Pass a file path to open it at launch.
 ./build/zimshelf /path/to/archive.zim
 ```
 
+## Install on Linux
+
+Install ZimShelf under `/usr/local` to add it to the application menu and make it available in the **Open With** menu for `.zim` files. Run these commands after building.
+
+```sh
+sudo cmake --install build --prefix /usr/local
+sudo update-mime-database /usr/local/share/mime
+sudo update-desktop-database /usr/local/share/applications
+```
+
+On Debian, the database commands are provided by `shared-mime-info` and `desktop-file-utils`.
+
 ## Roadmap
 
 The reader, persistent library, and bookmarks are implemented. Kiwix catalogue downloads and Flatpak packaging are planned.
