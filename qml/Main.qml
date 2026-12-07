@@ -27,6 +27,9 @@ Controls.ApplicationWindow {
         bookmark.source === archive.sourceKey && bookmark.article === displayedArticle)
     readonly property bool canSaveArticle: displayedArticle.length > 0 && !reader.loading && !articleError
     property string submittedQuery: ""
+    property string archiveFilter: ""
+    property string languageFilter: ""
+    readonly property bool filteredSearch: librarySearch && (!!archiveFilter || !!languageFilter)
     property string articleError: ""
     property string notice: ""
     property bool resetReaderHistory: false
@@ -80,7 +83,6 @@ Controls.ApplicationWindow {
         if (librarySearch === acrossLibrary)
             return
         librarySearch = acrossLibrary
-        query.clear()
         submitSearch()
     }
 
@@ -321,10 +323,16 @@ Controls.ApplicationWindow {
 
     function submitSearch() {
         submittedQuery = query.text.trim()
-        if (librarySearch)
-            archive.searchLibrary(submittedQuery, shelf.archives)
-        else
+        if (!librarySearch) {
             archive.search(submittedQuery)
+            return
+        }
+        let targets = shelf.archives
+        if (languageFilter)
+            targets = shelf.archiveDetails.filter(entry => entry.languageCodes.indexOf(languageFilter) >= 0)
+        if (archiveFilter)
+            targets = targets.filter(entry => entry.source === archiveFilter)
+        archive.searchLibrary(submittedQuery, targets)
     }
 
     Connections {
@@ -345,6 +353,64 @@ Controls.ApplicationWindow {
         title: qsTr("Open a ZIM archive")
         nameFilters: [qsTr("ZIM archives (*.zim)"), qsTr("All files (*)")]
         onAccepted: window.openArchive(selectedFile)
+    }
+
+    Controls.Dialog {
+        id: filterDialog
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 24, 425)
+        modal: true
+        title: qsTr("Search filters")
+        standardButtons: Controls.Dialog.Apply | Controls.Dialog.Cancel
+        onAboutToShow: {
+            window.shelf.refreshArchiveDetails()
+            archiveChoice.currentIndex = Math.max(0, archiveChoice.indexOfValue(window.archiveFilter))
+            languageChoice.currentIndex = Math.max(0, languageChoice.indexOfValue(window.languageFilter))
+        }
+        onApplied: {
+            window.archiveFilter = archiveChoice.currentValue || ""
+            window.languageFilter = languageChoice.currentValue || ""
+            window.submitSearch()
+            close()
+        }
+
+        ColumnLayout {
+            width: parent.width
+            Controls.Label { text: qsTr("Archive") }
+            Controls.ComboBox {
+                id: archiveChoice
+                Layout.fillWidth: true
+                model: [{ title: qsTr("Any archive"), source: "" }].concat(Array.from(window.shelf.archives))
+                textRole: "title"
+                valueRole: "source"
+                Accessible.name: qsTr("Archive")
+            }
+            Controls.Label { text: qsTr("Archive language") }
+            Controls.ComboBox {
+                id: languageChoice
+                Layout.fillWidth: true
+                model: [{ name: qsTr("Any language"), code: "" }].concat(Array.from(window.shelf.archiveLanguages))
+                textRole: "name"
+                valueRole: "code"
+                Accessible.name: qsTr("Archive language")
+                enabled: !window.shelf.checkingArchives
+            }
+            Controls.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: window.shelf.checkingArchives ? qsTr("Checking archive languages…")
+                    : window.shelf.archiveLanguages.length === 0 ? qsTr("The saved archives have no language metadata.") : ""
+                visible: text.length > 0
+            }
+            ShelfButton {
+                visible: archiveChoice.currentIndex > 0 || languageChoice.currentIndex > 0
+                text: qsTr("Clear filters")
+                onClicked: {
+                    archiveChoice.currentIndex = 0
+                    languageChoice.currentIndex = 0
+                }
+            }
+        }
     }
 
     Controls.Dialog {
@@ -761,12 +827,21 @@ Controls.ApplicationWindow {
                         }
                     }
 
-                    ShelfButton {
+                    RowLayout {
                         Layout.fillWidth: true
-                        primary: true
-                        text: qsTr("Search")
-                        enabled: query.text.trim().length > 0
-                        onClicked: window.submitSearch()
+                        ShelfButton {
+                            Layout.fillWidth: true
+                            primary: true
+                            text: qsTr("Search")
+                            enabled: query.text.trim().length > 0
+                            onClicked: window.submitSearch()
+                        }
+                        ShelfButton {
+                            visible: window.librarySearch
+                            text: window.filteredSearch ? qsTr("Filters (%1)").arg(Number(!!window.archiveFilter) + Number(!!window.languageFilter))
+                                                        : qsTr("Filters")
+                            onClicked: filterDialog.open()
+                        }
                     }
 
                     ShelfLabel {

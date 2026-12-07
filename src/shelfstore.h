@@ -16,6 +16,9 @@ class ShelfStore final : public QObject
     Q_PROPERTY(QVariantList bookmarks READ bookmarks NOTIFY shelfChanged)
     Q_PROPERTY(QVariantList collections READ collections NOTIFY collectionsChanged)
     Q_PROPERTY(QVariantList highlights READ highlights NOTIFY highlightsChanged)
+    Q_PROPERTY(QVariantList archiveDetails READ archiveDetails NOTIFY archiveDetailsChanged)
+    Q_PROPERTY(QVariantList archiveLanguages READ archiveLanguages NOTIFY archiveDetailsChanged)
+    Q_PROPERTY(bool checkingArchives READ checkingArchives NOTIFY archiveDetailsChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     Q_PROPERTY(int readerFontSize READ readerFontSize NOTIFY readerPreferencesChanged)
     Q_PROPERTY(int readerLineSpacing READ readerLineSpacing NOTIFY readerPreferencesChanged)
@@ -28,6 +31,9 @@ public:
     QVariantList bookmarks() const { return m_bookmarks; }
     QVariantList collections() const { return m_collections; }
     QVariantList highlights() const { return m_highlights; }
+    QVariantList archiveDetails() const { return m_archiveDetails; }
+    QVariantList archiveLanguages() const { return m_archiveLanguages; }
+    bool checkingArchives() const { return m_checkingArchives; }
     QString error() const { return m_error; }
     int readerFontSize() const { return m_readerFontSize; }
     int readerLineSpacing() const { return m_readerLineSpacing; }
@@ -51,6 +57,7 @@ public:
     Q_INVOKABLE void editCollectionItem(const QString &id, int index, const QString &note);
     Q_INVOKABLE void moveCollectionItem(const QString &id, int index, int direction);
     Q_INVOKABLE void removeCollectionItem(const QString &id, int index);
+    Q_INVOKABLE void refreshArchiveDetails(bool force = false);
 
 signals:
     void shelfChanged();
@@ -58,6 +65,7 @@ signals:
     void readerPreferencesChanged();
     void collectionsChanged();
     void highlightsChanged();
+    void archiveDetailsChanged();
 
 private:
     void sync(QSettings &settings);
@@ -71,6 +79,11 @@ private:
     QVariantList m_bookmarks;
     QVariantList m_collections;
     QVariantList m_highlights;
+    QVariantList m_archiveDetails;
+    QVariantList m_archiveLanguages;
+    QVariantList m_inspectedArchives;
+    bool m_checkingArchives = false;
+    bool m_refreshRequested = false;
     QString m_error;
     int m_readerFontSize = 17;
     int m_readerLineSpacing = 160;

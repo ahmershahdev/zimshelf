@@ -3,11 +3,19 @@
 
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QFileInfo>
+#include <QFutureWatcher>
+#include <QLocale>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QUuid>
+#include <QtConcurrentRun>
+
+#include <zim/archive.h>
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace {
 QString recordKey(const char *group, const QString &source, const QString &article = {})
@@ -34,6 +42,71 @@ QVariantList records(QSettings &settings, const char *group)
         return left.toMap().value(timestamp).toLongLong() > right.toMap().value(timestamp).toLongLong();
     });
     return result;
+}
+
+struct ArchiveInspection {
+    QVariantList details;
+    QVariantList languages;
+};
+
+ArchiveInspection inspectArchives(const QVariantList &archives)
+{
+    ArchiveInspection inspection;
+    QHash<QString, QString> languages;
+    const QRegularExpression languageSeparator(QStringLiteral("[,;\\s]+"));
+    for (const auto &record : archives) {
+        auto details = record.toMap();
+        const QFileInfo file(details.value(QStringLiteral("source")).toUrl().toLocalFile());
+        QString status = QStringLiteral("missing");
+        QStringList codes;
+        QStringList names;
+        qint64 bytes = 0;
+        if (file.exists()) {
+            bytes = file.isFile() ? file.size() : 0;
+            status = QStringLiteral("unreadable");
+            if (file.isFile() && file.isReadable()) {
+                try {
+                    const zim::Archive archive(file.absoluteFilePath().toStdString());
+                    status = QStringLiteral("ready");
+                    try {
+                        const auto metadata = QString::fromStdString(archive.getMetadata("Language")).toLower();
+                        for (auto code : metadata.split(languageSeparator, Qt::SkipEmptyParts)) {
+                            const auto language = QLocale::codeToLanguage(code.section(QLatin1Char('-'), 0, 0));
+                            auto name = code;
+                            if (language != QLocale::AnyLanguage && language != QLocale::C) {
+                                code = QLocale::languageToCode(language);
+                                name = QLocale::languageToString(language);
+                            } else if (code == QLatin1String("mul")) {
+                                name = ShelfStore::tr("Multiple languages");
+                            }
+                            if (!codes.contains(code)) {
+                                codes.append(code);
+                                names.append(name);
+                                languages.insert(code, name);
+                            }
+                        }
+                    } catch (const std::exception &) {
+                    }
+                } catch (const std::exception &) {
+                    status = QStringLiteral("invalid");
+                }
+            }
+        }
+        details.insert(QStringLiteral("status"), status);
+        details.insert(QStringLiteral("bytes"), bytes);
+        details.insert(QStringLiteral("sizeLabel"), QLocale().formattedDataSize(bytes));
+        details.insert(QStringLiteral("languageCodes"), codes);
+        details.insert(QStringLiteral("languageLabel"), names.join(QStringLiteral(", ")));
+        inspection.details.append(details);
+    }
+    for (auto it = languages.cbegin(); it != languages.cend(); ++it) {
+        inspection.languages.append(QVariantMap{{QStringLiteral("code"), it.key()}, {QStringLiteral("name"), it.value()}});
+    }
+    std::sort(inspection.languages.begin(), inspection.languages.end(), [](const QVariant &left, const QVariant &right) {
+        const auto name = QStringLiteral("name");
+        return QString::localeAwareCompare(left.toMap().value(name).toString(), right.toMap().value(name).toString()) < 0;
+    });
+    return inspection;
 }
 }
 
@@ -71,10 +144,47 @@ void ShelfStore::sync(QSettings &settings)
     const auto archives = records(settings, "library");
     const auto bookmarks = records(settings, "bookmarks");
     if (m_archives != archives || m_bookmarks != bookmarks) {
+        const bool archiveListChanged = archives != m_archives;
         m_archives = archives;
         m_bookmarks = bookmarks;
         emit shelfChanged();
+        if (archiveListChanged && (m_checkingArchives || !m_inspectedArchives.isEmpty())) {
+            refreshArchiveDetails();
+        }
     }
+}
+
+void ShelfStore::refreshArchiveDetails(bool force)
+{
+    if (m_checkingArchives) {
+        m_refreshRequested = m_refreshRequested || force || m_inspectedArchives != m_archives;
+        return;
+    }
+    if (!force && m_inspectedArchives == m_archives) {
+        return;
+    }
+
+    m_inspectedArchives = m_archives;
+    m_checkingArchives = true;
+    emit archiveDetailsChanged();
+
+    auto *watcher = new QFutureWatcher<ArchiveInspection>(this);
+    connect(watcher, &QFutureWatcher<ArchiveInspection>::finished, this, [this, watcher] {
+        const auto result = watcher->result();
+        watcher->deleteLater();
+        if (m_inspectedArchives == m_archives) {
+            m_archiveDetails = result.details;
+            m_archiveLanguages = result.languages;
+        }
+        m_checkingArchives = false;
+        const bool refreshAgain = std::exchange(m_refreshRequested, false);
+        if (refreshAgain) {
+            refreshArchiveDetails(true);
+        } else {
+            emit archiveDetailsChanged();
+        }
+    });
+    watcher->setFuture(QtConcurrent::run(inspectArchives, m_inspectedArchives));
 }
 
 int ShelfStore::collectionIndex(const QString &id) const
@@ -229,6 +339,11 @@ void ShelfStore::rememberArchive(const QUrl &source, const QString &title)
 
     const auto url = source.toString(QUrl::FullyEncoded);
     QSettings settings;
+    const auto previous = settings.value(recordKey("library", url)).toMap();
+    if (!m_archives.isEmpty() && m_archives.first().toMap().value(QStringLiteral("source")).toString() == url
+        && previous.value(QStringLiteral("title")).toString() == title) {
+        return;
+    }
     settings.setValue(recordKey("library", url),
                       QVariantMap{{QStringLiteral("source"), url},
                                   {QStringLiteral("title"), title},
