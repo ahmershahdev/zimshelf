@@ -19,7 +19,7 @@ Item {
     readonly property bool showingHighlights: page === 4
     readonly property bool showingStorage: page === 5
     readonly property bool showingRecords: page < 2 || showingHighlights
-    readonly property bool compact: width < 720
+    readonly property bool compact: width < 760
     readonly property var records: showingHighlights ? shelf.highlights : showingBookmarks ? shelf.bookmarks : shelf.archives
 
     signal importRequested()

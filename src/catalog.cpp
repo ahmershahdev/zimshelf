@@ -12,6 +12,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStorageInfo>
+#include <QTimer>
 #include <QUrlQuery>
 #include <QXmlStreamReader>
 
@@ -321,7 +322,7 @@ void Catalog::download(const QUrl &url)
     m_downloadTitle = entry.value(QStringLiteral("title")).toString();
     m_cancelled = false;
     m_received = 0;
-    m_progressUpdate.start();
+    m_progressUpdate.invalidate();
     m_expectedSize = entry.value(QStringLiteral("size")).toLongLong();
 
     const auto folder = archiveFolder();
@@ -491,9 +492,13 @@ void Catalog::readDownload()
         m_downloadReply->abort();
         return;
     }
-    if (m_progressUpdate.elapsed() >= 125) {
-        m_progressUpdate.restart();
-        emit downloadChanged();
+    if (!m_progressUpdate.isValid() || m_progressUpdate.elapsed() >= 125) {
+        m_progressUpdate.start();
+        QTimer::singleShot(125, this, [this] {
+            if (downloading()) {
+                emit downloadChanged();
+            }
+        });
     }
 }
 

@@ -320,7 +320,8 @@ Controls.ApplicationWindow {
     Timer {
         interval: 500
         repeat: true
-        running: window.visible && !!window.reader && reader.visible && !reader.loading && !window.restoringPosition
+        running: window.visible && !!window.reader && window.reader.visible
+                 && !window.reader.loading && !window.restoringPosition
                  && window.readingArticle.length > 0
         onTriggered: window.trackReadingPosition()
     }
@@ -925,7 +926,7 @@ Controls.ApplicationWindow {
                         anchors.rightMargin: 16
                         anchors.topMargin: 8
                         anchors.bottomMargin: 8
-                        columns: window.width < 540 ? 2 : window.width < 920 ? 4 : 7
+                        columns: window.width < 540 ? 2 : window.width < 1024 ? 4 : 7
                         columnSpacing: 7
                         rowSpacing: 7
 
