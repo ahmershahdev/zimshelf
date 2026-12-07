@@ -1,50 +1,43 @@
 # ZimShelf
 
-> ZimShelf is an independent offline reader for local ZIM archives. It targets KDE Plasma desktop and Plasma Mobile. Kiwix is a source of ZIM content and libraries.
+ZimShelf is an independent, open-source Linux desktop reader for local ZIM archives. It is written in C++ and QML using Qt 6, Kirigami and libzim. It can browse the Kiwix catalogue. Archive content has its own license.
 
-## Current behavior
+## Reader and library
 
-- Open a local `.zim` file from the file picker or pass a path on the command line.
-- Open the archive's start page and follow internal article links and redirects. Back and Forward navigate the current archive.
-- Search the active archive using its full-text index or title suggestions for an archive without a full-text index. Result lists show up to 60 entries.
-- Archives opened successfully appear in the persistent library. Save an article or section from the reader toolbar, and reopen it from the Bookmarks tab.
-- Removing a library shortcut leaves the original archive and its bookmarks available. Records use the original local archive location.
-- Browse or search the Kiwix catalogue in Library → Catalogue. Successful downloads enter the library and can be opened offline. Cancelled or failed transfers do not publish an archive.
-- At narrow widths, the reader and search panel share the available space through explicit view switching.
-- Search results and the welcome screen use the custom QML scrollbar. Archive HTML uses CSS scrollbars and text selection. The search field uses Qt selection colors.
+- Open a local archive from the file picker or pass its path on the command line. The app starts maximized and supports narrow layouts.
+- Navigate internal articles and redirects. Back and Forward follow reader history. Contents opens the current archive's entry page.
+- Text size, line spacing and dark pages persist. Opening a known archive can restore its last article and scroll position.
+- Search the current archive or the whole library. Full-text indexes take priority over title suggestions. Library search shows up to 12 results per archive and 180 total, with filters by archive and declared archive language.
+- Save a page and scroll position as a bookmark, or select text to save a highlight. Highlight references include nearby text and an offset. You can reopen saved items from the library.
+- Save articles from several archives in a named collection. Each entry can have a note and can be reordered or removed.
+- Library Storage checks for missing, unreadable and invalid archives and shows file sizes and available download-drive space. Removing a library entry preserves the source file and saved reading data.
+- The Kiwix catalogue and its downloads require an internet connection. The download client can pause and resume when the server supports byte ranges and provides an unchanged validator. Partial files can be discarded after confirmation.
 
-Ctrl+O opens the file picker and Ctrl+F focuses archive search. The reader handles archive HTML with scripts and external requests disabled, so features in an archive that depend on them may be unavailable. The catalogue and downloads require an internet connection.
+## Source and security
 
-## Build
+- `src/main.cpp` registers the archive URL scheme, installs the WebEngine request interceptor and loads the QML app.
+- `src/archive.cpp` opens archives with libzim, exposes article resources to the reader, and runs search on a worker thread.
+- `src/shelfstore.cpp` persists library records and settings with QSettings. Archive inspection runs asynchronously.
+- `src/catalog.cpp` queries the HTTPS OPDS endpoint and handles download size, progress, validators and partial files.
+- `qml/` contains the reader and library. The reader, catalogue and collections load on demand. `assets/reader.js` applies highlights in an isolated script context. `assets/zimshelf-logo.png` is the shared brand asset.
+- Archive scripts and external web requests are disabled in the reader. The catalogue coalesces duplicate searches while a request is active. The project has no hosted accounts, application API or form submissions.
 
-Use Linux with a C++17 compiler, CMake 3.21+, pkg-config, Qt 6.8+ with Quick, Quick Controls, Quick Dialogs, Concurrent, Network and WebEngine Quick, KDE Frameworks 6 Kirigami, and libzim 9+ with Xapian search support. Install the QML runtime modules as well as the development packages.
+## Build, packaging and tests
+
+Linux development requires C++17, CMake 3.21 or newer, Qt 6.8 or newer with Quick and WebEngine, KF6 Kirigami, libzim 9 or newer and the corresponding runtime QML modules.
 
 ```sh
 cmake -S . -B build
 cmake --build build
 ./build/zimshelf /path/to/archive.zim
+cpack --config build/CPackConfig.cmake
 ```
 
-`packaging/io.github.ahmershahdev.zimshelf.yml` builds the Flatpak using the KDE runtime and Qt WebEngine base app, with versioned Xapian and libzim sources. See the README for the local build and install commands.
-
-## Source layout
-
-- `CMakeLists.txt` builds the executable and bundles its QML module and reader stylesheet.
-- `src/main.cpp` initializes Qt WebEngine, registers the internal archive URL scheme and request interceptor, and loads the main QML window.
-- `src/archive.h` exposes archive state, open and search actions, and archive URLs to QML. `src/archive.cpp` uses libzim for metadata, reading entries, and search. Each open archive has a unique host. Search runs on a worker thread and discards outdated results when the query or archive changes.
-- `src/shelfstore.cpp` persists archive shortcuts and bookmarks with QSettings. A bookmark combines a local archive file with an article reference independent of the reader's session.
-- `src/catalog.cpp` searches the Kiwix OPDS catalogue over HTTPS, streams ZIM downloads into temporary files, and adds completed archives to the library.
-- `qml/Main.qml` implements the welcome view, responsive search panel, file picker, reader toolbar, and WebEngine view. `qml/LibraryView.qml` displays saved archives and bookmarks. `qml/ShelfButton.qml` and `qml/ShelfScrollBar.qml` style reusable controls. `qml/ShelfArtwork.qml` draws the welcome illustration.
-- `assets/reader.css` adds scrollbar colors, text selection, and base spacing to archive HTML. Archive styles can affect the article layout. `assets/zimshelf-logo.png` supplies the toolbar mark and window icon.
-
-## Verification and contributions
-
-Open a redistributable archive and check embedded content, an internal link, Back and Forward, a known search result, a query with no matches, and replacement of the open archive. Verify title search with an archive without a full-text index. For interface changes, check compact and wide layouts, keyboard focus, and selection. Send vulnerabilities through the private reporting channel documented in the security policy.
+The repository also includes a Flatpak manifest. Docker Compose exercises reader, curator, librarian and downloader journeys. Tests use fixture ZIMs and a private HTTPS server. GCC coverage measures C++ lines and branches separately from the native QML journey.
 
 - [Repository](https://github.com/ahmershahdev/zimshelf)
-- [Contributing guide](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/CONTRIBUTING.md)
-- [Code of conduct](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/CODE_OF_CONDUCT.md)
-- [Security policy](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/SECURITY.md)
-- [License](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/LICENSE)
+- [Architecture](https://github.com/ahmershahdev/zimshelf/wiki/Architecture)
+- [Security policy](https://github.com/ahmershahdev/zimshelf/blob/main/SECURITY.md)
+- [License](https://github.com/ahmershahdev/zimshelf/blob/main/LICENSE)
 
-ZimShelf source is GPL-3.0-or-later. The license of a ZIM archive's contents is independent of the reader's license.
+The project is GPL-3.0-or-later.

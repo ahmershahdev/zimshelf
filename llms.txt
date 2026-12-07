@@ -1,14 +1,14 @@
 # ZimShelf
 
-> ZimShelf is an independent offline ZIM archive reader for Plasma desktop and Plasma Mobile, written in C++ and QML using Qt 6, Kirigami, and libzim.
+> ZimShelf is an open-source Linux desktop app for reading and organizing ZIM archives offline.
 
-The native desktop reader opens local archives, follows internal links, and searches article content or titles depending on the index. The library and article bookmarks are stored locally across launches. The library can search the Kiwix catalogue and download archives for offline reading. The repository includes a Flatpak build manifest.
+The Qt and Kirigami reader supports current-archive and library search, archive and language filters, reading position, bookmarks, highlights, collections with notes, and reader preferences. The Kiwix catalogue streams archives over HTTPS and can resume compatible partial downloads. Library Storage reports file health and disk usage.
 
 ## Documentation
 
-- [README](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/README.md): Usage, dependencies, and native and Flatpak build instructions.
-- [Full project reference](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/llms-full.txt): Current behavior, architecture, and development checks.
-- [Contributing](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/CONTRIBUTING.md): Issue and pull request guidance.
-- [Code of conduct](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/CODE_OF_CONDUCT.md): Participation and reporting expectations.
-- [Security policy](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/SECURITY.md): Private reporting instructions.
-- [License](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/LICENSE): GNU General Public License version 3 text for the GPL-3.0-or-later project.
+- [README](https://github.com/ahmershahdev/zimshelf#readme) covers setup and key features.
+- [Expanded reference](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/llms-full.txt) covers behavior, architecture and development.
+- [Wiki](https://github.com/ahmershahdev/zimshelf/wiki) explains usage, data relationships, Docker journeys and packaging.
+- [Releases](https://github.com/ahmershahdev/zimshelf/releases) lists versions and binaries.
+- [Security policy](https://github.com/ahmershahdev/zimshelf/blob/main/SECURITY.md) describes security boundaries and reporting.
+- [License](https://github.com/ahmershahdev/zimshelf/blob/main/LICENSE) contains the GNU General Public License version 3 text.

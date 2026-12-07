@@ -2,7 +2,14 @@
 
 ## Supported version
 
-ZimShelf is in early development. Security fixes target the current `main` branch. Earlier commits have no maintenance guarantee.
+ZimShelf is in early development. Security fixes target `main` and are delivered through release updates. Use a maintained Linux distribution and keep its Qt WebEngine packages current.
+
+## Security and privacy boundaries
+
+- The embedded reader disables archive JavaScript and access to local files or remote web content. Its request interceptor restricts the reader to the archive scheme, embedded data and a blank page. The application uses its own isolated script context for reading preferences, highlights and scroll restoration.
+- The catalogue is the app's network client. It uses HTTPS, bounded feed responses and request timeouts. The client coalesces duplicate catalogue requests while one is in flight, and a file lock protects each resumable download.
+- Library data, highlights, bookmarks and notes are kept locally. ZimShelf does not run a public API, accept form submissions, or require an account. GitHub handles collaboration and its own abuse controls.
+- Keep the browser-based desktop preview bound to loopback. Treat it as local desktop access and keep it out of public search indexes.
 
 ## Report a vulnerability
 

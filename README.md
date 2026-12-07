@@ -1,8 +1,10 @@
 # ZimShelf
 
-<img src="assets/zimshelf-logo.png" width="88" alt="ZimShelf logo with amber book spines forming a Z">
+<img src="assets/zimshelf-logo.png" width="88" alt="ZimShelf">
 
-ZimShelf is a native Qt/Kirigami desktop app for reading ZIM archives, including offline Wikipedia collections from [Kiwix](https://kiwix.org). It is a personal project for Plasma desktop with a compact layout for Plasma Mobile, independent of Kiwix.
+ZimShelf is a native Linux desktop app for reading and organizing ZIM archives, including offline Wikipedia collections from [Kiwix](https://kiwix.org). It uses Qt and Kirigami, opens maximized, and adapts to narrow Plasma windows. The project is independent of Kiwix.
+
+[Releases](https://github.com/ahmershahdev/zimshelf/releases) · [User guide](docs/wiki/User-Guide.md) · [Architecture and data model](docs/wiki/Architecture.md) · [Testing](docs/wiki/Testing.md)
 
 ## Read an archive
 
@@ -12,13 +14,15 @@ Choose **Open archive** and select a local `.zim` file. ZimShelf opens the archi
 
 The interface adapts to narrow windows. Use **Search** and **Reader** to switch between views on a narrow screen. **Reader settings** saves your choices for text size, line spacing, and dark pages across launches.
 
-## Library and bookmarks
+## Library and saved reading
 
 Opening a readable ZIM adds it to **Library → Archives**. The library remembers the original file location across launches. In the reader, choose **Save page** to bookmark the current article or section. Open saved pages from **Library → Bookmarks**, even when their archive is closed.
 
 Reopen an archive from the library to continue from its last article and scroll position. **Contents** opens its start page.
 
 Choose **Search library** to find an article across saved archives. The reader's **Current** and **All archives** controls switch search scope. Library search returns up to 12 matches per archive, with a maximum of 180 results.
+
+In **All archives → Filters**, narrow a search by archive or by the languages declared in archive metadata. Use **Save options** to highlight selected text or add an article to a collection. Collections support notes, ordering and articles from multiple archives. Find saved items under **Library → Bookmarks**, **Highlights**, or **Collections**.
 
 Removing an archive from the library removes its shortcut and leaves its ZIM file and bookmarks on disk. If you move a ZIM, open it again from its new location.
 
@@ -27,6 +31,8 @@ Removing an archive from the library removes its shortcut and leaves its ZIM fil
 Open **Library → Catalogue** to browse or search the Kiwix catalogue. Each result shows its download size when Kiwix provides one. Select **Download**, then open the finished archive from the download status or the **Archives** tab. Choose **Pause** to stop a transfer. **Unfinished downloads** lets you resume later, even after restarting ZimShelf, when the server supports downloads by byte range and supplies a reliable file validator.
 
 Downloads are stored in the `archives` folder under ZimShelf's application data directory. The **Archives** tab shows each file's location. Catalogue searches and downloads require an internet connection. You can read the downloaded ZIM offline.
+
+Open **Library → Storage** to check for missing, unreadable or invalid files, see archive sizes and download-drive space, and resume or discard a partial download. Discard requires confirmation.
 
 ## Build from source
 
@@ -57,6 +63,8 @@ Pass a file path to open it at launch.
 ```
 
 ## Install on Linux
+
+For Debian 13 on the architecture listed on an asset, download the `.deb` from [Releases](https://github.com/ahmershahdev/zimshelf/releases) and install it with `sudo apt install ./zimshelf_<version>_<arch>.deb`. You can also build a Debian package with `cpack --config build/CPackConfig.cmake`.
 
 Install ZimShelf under `/usr/local` to add it to the application menu and make it available in the **Open With** menu for `.zim` files. Run these commands after building.
 
@@ -90,6 +98,8 @@ flatpak run --file-forwarding io.github.ahmershahdev.zimshelf @@ /path/to/archiv
 - [Contributing](CONTRIBUTING.md)
 - [Code of conduct](CODE_OF_CONDUCT.md)
 - [Security policy](SECURITY.md)
+- [Docker integration journeys and coverage](docs/wiki/Testing.md)
+- [Release and packaging notes](docs/wiki/Releasing.md)
 - [Project index for language models](llms.txt)
 - [Expanded project reference](llms-full.txt)
 - [GNU GPL v3 license text](LICENSE)

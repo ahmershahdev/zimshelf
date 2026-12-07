@@ -12,6 +12,8 @@ For changes to the reader format, storage, or user-facing workflow, describe the
 
 Follow the [build instructions](README.md#build-from-source). C++ implements archive loading and search in `src/`. QML implements the responsive interface in `qml/`. The stylesheet for archive HTML is in `assets/reader.css`.
 
+Run the [Docker integration journeys](docs/wiki/Testing.md) before shipping changes to storage, search, catalogue or reader behavior. The local noVNC preview can use [the branding script](scripts/brand-preview.py) with its web root and `assets/zimshelf-logo.png`.
+
 For reader changes, open a redistributable ZIM, follow a relative article link, use Back and Forward, and search for a known title. Try an index-free archive when changing search. For library changes, save an article, restart ZimShelf, and reopen it from Bookmarks. Check that removing an archive shortcut leaves its ZIM file readable. Try a narrow window, tab navigation, and text selection when changing the interface. Report any cases you could not verify in the pull request.
 
 Use the existing formatting and GPL-3.0-or-later SPDX identifiers in new source files. Submit only material you can contribute under the [project license](LICENSE).
