@@ -16,6 +16,8 @@ The interface adapts to narrow windows. On narrow screens, use **Search** and **
 
 Opening a readable ZIM adds it to **Library → Archives**. The library remembers the original file location across launches. In the reader, choose **Save page** to bookmark the current article or section. Open saved pages from **Library → Bookmarks**, even when their archive is closed.
 
+Reopen an archive from the library to continue from its last article and scroll position. **Contents** opens its start page.
+
 Removing an archive from the library removes its shortcut and leaves its ZIM file and bookmarks on disk. If you move a ZIM, open it again from its new location.
 
 ## Download an archive

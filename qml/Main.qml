@@ -25,6 +25,12 @@ Controls.ApplicationWindow {
     property string submittedQuery: ""
     property string articleError: ""
     property bool resetReaderHistory: false
+    property url readingSource
+    property string readingArticle: ""
+    property real readingOffset: 0
+    property string resumeUrl: ""
+    property real resumeOffset: 0
+    property bool restoringPosition: false
     readonly property color ink: "#20273a"
     readonly property color muted: "#57647b"
     readonly property color accent: "#5141ad"
@@ -64,6 +70,7 @@ Controls.ApplicationWindow {
     }
 
     function openArticle(url) {
+        saveReadingPosition()
         articleError = ""
         showLibrary = false
         reader.url = url
@@ -73,15 +80,84 @@ Controls.ApplicationWindow {
     }
 
     function openArchive(source, article = "") {
-        if (article && source === archive.sourceKey) {
-            const url = archive.articleUrl(article)
-            openArticle(url.toString().length > 0 ? url : archive.home)
+        saveReadingPosition()
+        if (source.toString() === archive.sourceKey) {
+            openArchivePage(article)
             return
         }
 
         pendingArticle = article
         archive.open(source)
         pendingArticle = ""
+    }
+
+    function openArchivePage(article = "") {
+        const checkpoint = article ? {} : shelf.readingPosition(archive.source)
+        const target = archive.articleUrl(article || checkpoint.article || "")
+        const validTarget = target.toString().length > 0
+        resumeUrl = !article && validTarget ? target.toString() : ""
+        resumeOffset = Math.max(0, Math.min(1, checkpoint.position || 0))
+        if (validTarget && target.toString() === reader.url.toString() && readingArticle.length > 0) {
+            resumeUrl = ""
+        }
+        openArticle(validTarget ? target : archive.home)
+    }
+
+    function saveReadingPosition() {
+        readingTimer.stop()
+        if (readingArticle.length > 0)
+            shelf.saveReadingPosition(readingSource, readingArticle, readingOffset)
+    }
+
+    function trackReadingPosition() {
+        if (reader.loading || restoringPosition || readingArticle.length === 0)
+            return
+        const current = archive.articleReference(reader.url)
+        if (current.split("#")[0] !== readingArticle.split("#")[0])
+            return
+        readingArticle = current
+        const scrollable = Math.max(1, reader.contentsSize.height - reader.height)
+        readingOffset = Math.max(0, Math.min(1, reader.scrollPosition.y / scrollable))
+        readingTimer.restart()
+    }
+
+    function startReading(url) {
+        readingSource = archive.source
+        readingArticle = archive.articleReference(url)
+        readingOffset = 0
+        restoringPosition = url.toString() === resumeUrl && resumeOffset > 0
+        resumeUrl = ""
+        if (!restoringPosition) {
+            readingTimer.restart()
+            trackReadingPosition()
+            return
+        }
+
+        const position = resumeOffset
+        const article = readingArticle
+        const source = readingSource.toString()
+        readingOffset = position
+        reader.runJavaScript(`(() => {
+            const page = document.scrollingElement;
+            if (page) page.scrollTop = (page.scrollHeight - page.clientHeight) * ${position};
+        })()`, WebEngineScript.ApplicationWorld, function (result) {
+            if (window.readingSource.toString() === source && window.readingArticle === article) {
+                window.restoringPosition = false
+                readingTimer.restart()
+            }
+        })
+    }
+
+    Component.onCompleted: {
+        if (hasArchive)
+            openArchivePage()
+    }
+    onClosing: saveReadingPosition()
+
+    Timer {
+        id: readingTimer
+        interval: 350
+        onTriggered: window.saveReadingPosition()
     }
 
     function submitSearch() {
@@ -96,8 +172,7 @@ Controls.ApplicationWindow {
             query.clear()
             window.submittedQuery = ""
             window.resetReaderHistory = true
-            const article = window.archive.articleUrl(window.pendingArticle)
-            window.openArticle(article.toString().length > 0 ? article : window.archive.home)
+            window.openArchivePage(window.pendingArticle)
         }
     }
 
@@ -511,6 +586,8 @@ Controls.ApplicationWindow {
                     settings.javascriptCanOpenWindows: false
                     settings.errorPageEnabled: false
                     settings.focusOnNavigationEnabled: false
+                    onScrollPositionChanged: window.trackReadingPosition()
+                    onUrlChanged: window.trackReadingPosition()
 
                     onNavigationRequested: function (request) {
                         if (window.archive.owns(request.url) || request.url.toString() === "about:blank")
@@ -521,13 +598,24 @@ Controls.ApplicationWindow {
                     }
 
                     onLoadingChanged: function (load) {
-                        if (load.status === WebEngineView.LoadStartedStatus)
+                        if (load.status === WebEngineView.LoadStartedStatus) {
+                            window.saveReadingPosition()
+                            window.readingArticle = ""
+                            window.restoringPosition = false
                             window.articleError = ""
+                        }
                         if (window.resetReaderHistory && window.archive.owns(load.url)
                                 && (load.status === WebEngineView.LoadSucceededStatus
                                     || load.status === WebEngineView.LoadFailedStatus)) {
                             history.clear()
                             window.resetReaderHistory = false
+                        }
+                        if (load.status === WebEngineView.LoadSucceededStatus && window.archive.owns(load.url))
+                            window.startReading(load.url)
+                        if (load.status === WebEngineView.LoadFailedStatus && load.url.toString() === window.resumeUrl) {
+                            window.resumeUrl = ""
+                            window.openArticle(window.archive.home)
+                            return
                         }
                         if (load.status === WebEngineView.LoadFailedStatus)
                             window.articleError = load.url.toString() === window.archive.home.toString()

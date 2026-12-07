@@ -5,6 +5,7 @@
 #include <QString>
 #include <QUrl>
 #include <QVariantList>
+#include <QVariantMap>
 
 class QSettings;
 
@@ -26,6 +27,8 @@ public:
     Q_INVOKABLE void removeArchive(const QUrl &source);
     Q_INVOKABLE void setBookmark(const QUrl &source, const QString &article, const QString &title,
                                  const QString &archiveTitle, bool saved);
+    Q_INVOKABLE QVariantMap readingPosition(const QUrl &source) const;
+    Q_INVOKABLE void saveReadingPosition(const QUrl &source, const QString &article, double position);
 
 signals:
     void shelfChanged();

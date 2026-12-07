@@ -6,6 +6,7 @@
 #include <QSettings>
 
 #include <algorithm>
+#include <cmath>
 
 namespace {
 QString recordKey(const char *group, const QString &source, const QString &article = {})
@@ -110,4 +111,26 @@ void ShelfStore::setBookmark(const QUrl &source, const QString &article, const Q
         settings.remove(key);
     }
     sync(settings);
+}
+
+QVariantMap ShelfStore::readingPosition(const QUrl &source) const
+{
+    if (!source.isLocalFile()) {
+        return {};
+    }
+
+    QSettings settings;
+    return settings.value(recordKey("reading", source.toString(QUrl::FullyEncoded))).toMap();
+}
+
+void ShelfStore::saveReadingPosition(const QUrl &source, const QString &article, double position)
+{
+    if (!source.isLocalFile() || article.isEmpty() || !std::isfinite(position)) {
+        return;
+    }
+
+    QSettings settings;
+    settings.setValue(recordKey("reading", source.toString(QUrl::FullyEncoded)),
+                      QVariantMap{{QStringLiteral("article"), article},
+                                  {QStringLiteral("position"), std::clamp(position, 0.0, 1.0)}});
 }
