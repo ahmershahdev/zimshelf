@@ -22,7 +22,8 @@ Controls.ApplicationWindow {
     property string pendingArticle: ""
     property real pendingOffset: -1
     property string focusedHighlight: ""
-    readonly property string displayedArticle: hasArchive ? archive.articleReference(reader.url) : ""
+    readonly property var reader: readerLoader.item
+    readonly property string displayedArticle: hasArchive && reader ? archive.articleReference(reader.url) : ""
     readonly property bool pageBookmarked: shelf.bookmarks.some(bookmark =>
         bookmark.source === archive.sourceKey && bookmark.article === displayedArticle)
     readonly property bool canSaveArticle: displayedArticle.length > 0 && !reader.loading && !articleError
@@ -121,6 +122,9 @@ Controls.ApplicationWindow {
     }
 
     function openArchivePage(article = "", offset = -1) {
+        readerLoader.active = true
+        if (!reader)
+            return
         const checkpoint = article ? {} : shelf.readingPosition(archive.source)
         const target = archive.articleUrl(article || checkpoint.article || "")
         const validTarget = target.toString().length > 0
@@ -150,7 +154,7 @@ Controls.ApplicationWindow {
     }
 
     function trackReadingPosition() {
-        if (reader.loading || restoringPosition || samplingPosition || readingArticle.length === 0)
+        if (!reader || reader.loading || restoringPosition || samplingPosition || readingArticle.length === 0)
             return
         const current = archive.articleReference(reader.url)
         if (current.split("#")[0] !== readingArticle.split("#")[0])
@@ -272,7 +276,7 @@ Controls.ApplicationWindow {
     }
 
     function applyReaderPreferences() {
-        if (!archive.owns(reader.url))
+        if (!reader || !archive.owns(reader.url))
             return
         const fontSize = shelf.readerFontSize
         const lineSpacing = shelf.readerLineSpacing
@@ -316,7 +320,7 @@ Controls.ApplicationWindow {
     Timer {
         interval: 500
         repeat: true
-        running: window.visible && reader.visible && !reader.loading && !window.restoringPosition
+        running: window.visible && !!window.reader && reader.visible && !reader.loading && !window.restoringPosition
                  && window.readingArticle.length > 0
         onTriggered: window.trackReadingPosition()
     }
@@ -865,6 +869,7 @@ Controls.ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
+                        reuseItems: true
                         spacing: 5
                         model: window.archive.results
                         activeFocusOnTab: count > 0
@@ -916,12 +921,12 @@ Controls.ApplicationWindow {
 
                         ShelfButton {
                             text: qsTr("Back")
-                            enabled: reader.canGoBack
+                            enabled: !!window.reader && window.reader.canGoBack
                             onClicked: reader.goBack()
                         }
                         ShelfButton {
                             text: qsTr("Forward")
-                            enabled: reader.canGoForward
+                            enabled: !!window.reader && window.reader.canGoForward
                             onClicked: reader.goForward()
                         }
                         ShelfButton {
@@ -977,60 +982,63 @@ Controls.ApplicationWindow {
                     text: window.notice
                 }
 
-                WebEngineView {
-                    id: reader
+                Loader {
+                    id: readerLoader
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    backgroundColor: window.shelf.darkReader ? "#171b27" : "#fffefc"
-                    url: "about:blank"
-                    settings.javascriptEnabled: false
-                    settings.localContentCanAccessRemoteUrls: false
-                    settings.localContentCanAccessFileUrls: false
-                    settings.javascriptCanOpenWindows: false
-                    settings.errorPageEnabled: false
-                    settings.focusOnNavigationEnabled: false
-                    onUrlChanged: window.trackReadingPosition()
-                    onContentsSizeChanged: if (window.restoringPosition) readingRestore.restart()
-                    onWidthChanged: if (window.restoringPosition) readingRestore.restart()
-                    onHeightChanged: if (window.restoringPosition) readingRestore.restart()
+                    active: false
+                    sourceComponent: WebEngineView {
+                        backgroundColor: window.shelf.darkReader ? "#171b27" : "#fffefc"
+                        url: "about:blank"
+                        settings.javascriptEnabled: false
+                        settings.localContentCanAccessRemoteUrls: false
+                        settings.localContentCanAccessFileUrls: false
+                        settings.javascriptCanOpenWindows: false
+                        settings.errorPageEnabled: false
+                        settings.focusOnNavigationEnabled: false
+                        onUrlChanged: window.trackReadingPosition()
+                        onContentsSizeChanged: if (window.restoringPosition) readingRestore.restart()
+                        onWidthChanged: if (window.restoringPosition) readingRestore.restart()
+                        onHeightChanged: if (window.restoringPosition) readingRestore.restart()
 
-                    onNavigationRequested: function (request) {
-                        if (window.archive.owns(request.url) || request.url.toString() === "about:blank")
-                            return
-                        request.action = WebEngineNavigationRequest.IgnoreRequest
-                        if (request.isMainFrame)
-                            window.articleError = qsTr("This link points outside the open archive.")
-                    }
+                        onNavigationRequested: function (request) {
+                            if (window.archive.owns(request.url) || request.url.toString() === "about:blank")
+                                return
+                            request.action = WebEngineNavigationRequest.IgnoreRequest
+                            if (request.isMainFrame)
+                                window.articleError = qsTr("This link points outside the open archive.")
+                        }
 
-                    onLoadingChanged: function (load) {
-                        if (load.status === WebEngineView.LoadStartedStatus) {
-                            window.saveReadingPosition()
-                            readingRestore.stop()
-                            window.readingArticle = ""
-                            window.restoringPosition = false
-                            window.articleError = ""
-                            window.notice = ""
+                        onLoadingChanged: function (load) {
+                            if (load.status === WebEngineView.LoadStartedStatus) {
+                                window.saveReadingPosition()
+                                readingRestore.stop()
+                                window.readingArticle = ""
+                                window.restoringPosition = false
+                                window.articleError = ""
+                                window.notice = ""
+                            }
+                            if (window.resetReaderHistory && window.archive.owns(load.url)
+                                    && (load.status === WebEngineView.LoadSucceededStatus
+                                        || load.status === WebEngineView.LoadFailedStatus)) {
+                                history.clear()
+                                window.resetReaderHistory = false
+                            }
+                            if (load.status === WebEngineView.LoadSucceededStatus && window.archive.owns(load.url)) {
+                                window.applyReaderPreferences()
+                                window.startReading(load.url)
+                                window.applyHighlights()
+                            }
+                            if (load.status === WebEngineView.LoadFailedStatus && load.url.toString() === window.resumeUrl) {
+                                window.resumeUrl = ""
+                                window.openArticle(window.archive.home)
+                                return
+                            }
+                            if (load.status === WebEngineView.LoadFailedStatus)
+                                window.articleError = load.url.toString() === window.archive.home.toString()
+                                    ? qsTr("The start page could not be loaded. Try searching the archive.")
+                                    : qsTr("This article could not be loaded.")
                         }
-                        if (window.resetReaderHistory && window.archive.owns(load.url)
-                                && (load.status === WebEngineView.LoadSucceededStatus
-                                    || load.status === WebEngineView.LoadFailedStatus)) {
-                            history.clear()
-                            window.resetReaderHistory = false
-                        }
-                        if (load.status === WebEngineView.LoadSucceededStatus && window.archive.owns(load.url)) {
-                            window.applyReaderPreferences()
-                            window.startReading(load.url)
-                            window.applyHighlights()
-                        }
-                        if (load.status === WebEngineView.LoadFailedStatus && load.url.toString() === window.resumeUrl) {
-                            window.resumeUrl = ""
-                            window.openArticle(window.archive.home)
-                            return
-                        }
-                        if (load.status === WebEngineView.LoadFailedStatus)
-                            window.articleError = load.url.toString() === window.archive.home.toString()
-                                ? qsTr("The start page could not be loaded. Try searching the archive.")
-                                : qsTr("This article could not be loaded.")
                     }
                 }
             }

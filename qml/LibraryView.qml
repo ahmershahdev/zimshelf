@@ -11,6 +11,8 @@ Item {
     required property var shelf
     required property var catalog
     property int page: 0
+    property bool catalogueVisited: false
+    property bool collectionsVisited: false
     readonly property bool showingBookmarks: page === 1
     readonly property bool showingCatalog: page === 2
     readonly property bool showingCollections: page === 3
@@ -23,6 +25,13 @@ Item {
     signal importRequested()
     signal openRequested(string source, string article, real offset, string highlight)
     signal searchRequested()
+
+    onPageChanged: {
+        if (showingCatalog)
+            catalogueVisited = true
+        if (showingCollections)
+            collectionsVisited = true
+    }
 
     ColumnLayout {
         anchors.top: parent.top
@@ -152,6 +161,7 @@ Item {
             model: library.records
             clip: true
             spacing: 8
+            reuseItems: true
             Controls.ScrollBar.vertical: ShelfScrollBar { x: list.width - width }
 
             delegate: Rectangle {
@@ -232,20 +242,26 @@ Item {
             }
         }
 
-        CatalogView {
+        Loader {
+            active: library.catalogueVisited
             visible: library.showingCatalog
             Layout.fillWidth: true
             Layout.fillHeight: true
-            catalog: library.catalog
-            onOpenRequested: source => library.openRequested(source, "", -1, "")
+            sourceComponent: CatalogView {
+                catalog: library.catalog
+                onOpenRequested: source => library.openRequested(source, "", -1, "")
+            }
         }
 
-        CollectionsView {
+        Loader {
+            active: library.collectionsVisited
             visible: library.showingCollections
             Layout.fillWidth: true
             Layout.fillHeight: true
-            shelf: library.shelf
-            onOpenRequested: (source, article) => library.openRequested(source, article, -1, "")
+            sourceComponent: CollectionsView {
+                shelf: library.shelf
+                onOpenRequested: (source, article) => library.openRequested(source, article, -1, "")
+            }
         }
 
         Loader {

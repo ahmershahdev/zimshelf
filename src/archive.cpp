@@ -184,6 +184,9 @@ void ArchiveReader::startSearch(const QString &query, const QVariantList &archiv
     watcher->setFuture(QtConcurrent::run([archive = m_archive, currentSource = m_source, host = m_home.host(),
                                          term, archives, acrossLibrary, cancelled = m_cancelSearch] {
         SearchOutcome outcome;
+        if (cancelled->load(std::memory_order_relaxed)) {
+            return outcome;
+        }
         if (!acrossLibrary) {
             try {
                 collectMatches(*archive, term, 60, [&outcome, &host](const auto &title, const auto &path) {
