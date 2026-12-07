@@ -1,0 +1,40 @@
+name: zimshelf-qa
+
+x-persona: &persona
+  image: zimshelf-qa:local
+  build:
+    context: .
+    dockerfile: tests/Dockerfile
+  network_mode: none
+  volumes:
+    - coverage-build:/opt/zimshelf-build
+
+services:
+  reader:
+    <<: *persona
+    command: [ctest, --test-dir, /opt/zimshelf-build, --output-on-failure, -R, ^journey-reader$]
+  curator:
+    <<: *persona
+    command: [ctest, --test-dir, /opt/zimshelf-build, --output-on-failure, -R, ^journey-curator$]
+  librarian:
+    <<: *persona
+    command: [ctest, --test-dir, /opt/zimshelf-build, --output-on-failure, -R, ^journey-librarian$]
+  downloader:
+    <<: *persona
+    command: [ctest, --test-dir, /opt/zimshelf-build, --output-on-failure, -R, ^journey-downloader$]
+  coverage:
+    <<: *persona
+    depends_on:
+      reader:
+        condition: service_completed_successfully
+      curator:
+        condition: service_completed_successfully
+      librarian:
+        condition: service_completed_successfully
+      downloader:
+        condition: service_completed_successfully
+    command: [python3, /opt/zimshelf/tests/coverage_report.py, /opt/zimshelf, /opt/zimshelf-build]
+
+volumes:
+  coverage-build:
+    name: ${ZIMSHELF_QA_BUILD_VOLUME:-zimshelf-qa-build}

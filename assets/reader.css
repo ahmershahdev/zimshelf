@@ -1,0 +1,87 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
+::highlight(zimshelf-saved) {
+    background-color: #ded3ff;
+    color: #211640;
+}
+
+::highlight(zimshelf-focused) {
+    background-color: #aa92ff;
+    color: #211640;
+}
+html {
+    --reader-paper: #fffefc;
+    --reader-ink: #232a3d;
+    --reader-link: #5141ad;
+    --reader-visited: #664890;
+    --reader-track: #f0eff7;
+    --reader-thumb: #8e89ac;
+    scrollbar-color: var(--reader-thumb) var(--reader-track) !important;
+    scrollbar-width: thin !important;
+    background-color: var(--reader-paper);
+}
+
+html[data-zimshelf-dark] {
+    color-scheme: dark;
+    --reader-paper: #171b27;
+    --reader-ink: #e4e7f0;
+    --reader-link: #c5b7ff;
+    --reader-visited: #dbb0eb;
+    --reader-track: #26273a;
+    --reader-thumb: #8782a1;
+}
+
+:where(body) {
+    margin: clamp(1.5rem, 5vw, 4rem) auto;
+    padding-inline: clamp(1rem, 4vw, 2.75rem);
+    max-width: 74ch;
+    color: var(--reader-ink);
+    font: 17px/1.6 Georgia, "DejaVu Serif", serif;
+}
+
+html[data-zimshelf-typography] body {
+    font-size: var(--zimshelf-font-size) !important;
+    line-height: var(--zimshelf-line-spacing) !important;
+}
+
+html[data-zimshelf-dark] body {
+    color: var(--reader-ink);
+    background-color: var(--reader-paper);
+}
+
+:where(h1, h2, h3) {
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+}
+
+:where(a:link) {
+    color: var(--reader-link);
+    text-underline-offset: 0.19em;
+}
+
+:where(a:visited) {
+    color: var(--reader-visited);
+}
+
+::selection {
+    color: #211746 !important;
+    background-color: #ddd4ff !important;
+}
+
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--reader-track);
+}
+
+::-webkit-scrollbar-thumb {
+    border-radius: 8px;
+    background: var(--reader-thumb);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--reader-link);
+}

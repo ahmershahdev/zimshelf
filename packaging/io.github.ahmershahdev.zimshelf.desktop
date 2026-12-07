@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Desktop Entry]
+Type=Application
+Name=ZimShelf
+GenericName=Offline ZIM Reader
+Comment=Read and search local ZIM archives
+Exec=zimshelf -- %f
+Icon=io.github.ahmershahdev.zimshelf
+Terminal=false
+Categories=Utility;
+MimeType=application/x-zim;application/org.kiwix.desktop.x-zim;
+Keywords=ZIM;Offline;Archives;Wikipedia;

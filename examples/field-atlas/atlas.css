@@ -1,0 +1,18 @@
+.atlas header { margin-block: 1.25rem 2rem; }
+.atlas h1 { margin: 0 0 .65rem; font-size: clamp(2.35rem, 6vw, 4rem); }
+.atlas h2 { margin: 2rem 0 .45rem; }
+.atlas p { margin: 0 0 1rem; }
+.atlas .lead { max-width: 45ch; font-size: 1.15em; opacity: .84; }
+.atlas .back { display: inline-block; font: .88em sans-serif; }
+.atlas .entries { display: grid; gap: .6rem; margin-block: 0 2rem; }
+.atlas .entries a {
+    display: block;
+    border: 1px solid var(--reader-track, #dedced);
+    border-radius: .8rem;
+    background: var(--reader-track, #f0eff7);
+    padding: .9rem 1.15rem;
+    text-decoration: none;
+}
+.atlas .entries a:hover strong { text-decoration: underline; }
+.atlas .entries span { display: block; color: var(--reader-ink, #232a3d); font-size: .9em; }
+.atlas li { margin-bottom: .75rem; }

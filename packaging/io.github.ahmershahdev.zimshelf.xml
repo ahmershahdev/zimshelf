@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-zim">
+    <comment>ZIM archive</comment>
+    <!-- Prefer other installed ZIM definitions with the standard glob weight. -->
+    <glob pattern="*.zim" weight="40"/>
+  </mime-type>
+</mime-info>
