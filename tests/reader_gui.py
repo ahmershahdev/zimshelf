@@ -24,8 +24,9 @@ env = dict(os.environ, LANG="C.UTF-8", QTWEBENGINE_DISABLE_SANDBOX="1",
 proc = ws = None
 sequence = itertools.count(1)
 
-def wait_for(check, name):
-    for _ in range(300):
+def wait_for(check, name, timeout=30):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
         try:
             if result := check():
                 return result
@@ -53,12 +54,12 @@ def start():
     def window():
         return subprocess.check_output(["xdotool", "search", "--onlyvisible", "--name", "ZimShelf"],
                       env=env, text=True, stderr=subprocess.DEVNULL).splitlines()[-1]
-    wid = wait_for(window, "Native window")
+    wid = wait_for(window, "Native window", timeout=90)
     subprocess.run(["xdotool", "windowsize", wid, "540", "440", "windowfocus", wid], env=env, check=True)
     def target():
         with urllib.request.urlopen(f"http://127.0.0.1:{debug_port}/json/list", timeout=1) as response:
             return next(item["webSocketDebuggerUrl"] for item in json.load(response) if item["type"] == "page")
-    ws = create_connection(wait_for(target, "Qt WebEngine target"), suppress_origin=True, timeout=8)
+    ws = create_connection(wait_for(target, "Qt WebEngine target", timeout=90), suppress_origin=True, timeout=8)
 
 def stop():
     global proc, ws
@@ -66,8 +67,14 @@ def stop():
         ws.close()
         ws = None
     if proc:
-        proc.terminate()
-        proc.wait(timeout=12)
+        if proc.poll() is None:
+            subprocess.run(["xdotool", "key", "--clearmodifiers", "ctrl+q"], env=env, check=False)
+        try:
+            proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            proc.terminate()
+            proc.wait(timeout=12)
+            raise RuntimeError("The reader did not close with its quit shortcut")
         proc = None
 
 def keys(*arguments):

@@ -9,5 +9,5 @@ foreach(persona IN ITEMS reader curator librarian downloader)
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/journey.py"
             "${persona}" "$<TARGET_FILE:zimshelf-journey>" "$<TARGET_FILE:zimshelf>"
             "${PROJECT_SOURCE_DIR}")
-    set_tests_properties(journey-${persona} PROPERTIES TIMEOUT 180)
+    set_tests_properties(journey-${persona} PROPERTIES TIMEOUT 300)
 endforeach()

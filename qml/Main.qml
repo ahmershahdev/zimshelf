@@ -522,6 +522,7 @@ Controls.ApplicationWindow {
 
     Shortcut { sequence: StandardKey.Open; onActivated: filePicker.open() }
     Shortcut { sequence: StandardKey.Find; onActivated: window.focusSearch() }
+    Shortcut { sequence: StandardKey.Quit; onActivated: window.close() }
     Shortcut {
         sequence: "Ctrl+D"
         enabled: window.canSaveArticle && window.reader.visible
