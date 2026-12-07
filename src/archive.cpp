@@ -10,7 +10,6 @@
 #include <QWebEngineUrlRequestJob>
 #include <QtConcurrentRun>
 
-#include <kiwix/book.h>
 #include <zim/archive.h>
 #include <zim/entry.h>
 #include <zim/item.h>
@@ -69,9 +68,7 @@ bool ArchiveReader::open(const QUrl &source)
 
         QString title;
         try {
-            kiwix::Book book;
-            book.update(*candidate);
-            title = QString::fromStdString(book.getTitle()).trimmed();
+            title = QString::fromStdString(candidate->getMetadata("Title")).trimmed();
         } catch (const std::exception &) {
             // Some archives omit descriptive metadata.
         }

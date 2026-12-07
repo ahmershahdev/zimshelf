@@ -1,12 +1,12 @@
 # ZimShelf
 
-> ZimShelf is an independent offline ZIM archive reader for Plasma desktop and Plasma Mobile, written in C++ and QML using Qt 6, Kirigami, libzim, and libkiwix.
+> ZimShelf is an independent offline ZIM archive reader for Plasma desktop and Plasma Mobile, written in C++ and QML using Qt 6, Kirigami, and libzim.
 
-The native desktop reader opens local archives, follows internal links, and searches article content or titles depending on the index. The library and article bookmarks are stored locally across launches. The library can search the Kiwix catalogue and download archives for offline reading. Flatpak packaging is planned.
+The native desktop reader opens local archives, follows internal links, and searches article content or titles depending on the index. The library and article bookmarks are stored locally across launches. The library can search the Kiwix catalogue and download archives for offline reading. The repository includes a Flatpak build manifest.
 
 ## Documentation
 
-- [README](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/README.md): Usage, dependencies, build instructions, and roadmap.
+- [README](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/README.md): Usage, dependencies, and native and Flatpak build instructions.
 - [Full project reference](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/llms-full.txt): Current behavior, architecture, and development checks.
 - [Contributing](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/CONTRIBUTING.md): Issue and pull request guidance.
 - [Code of conduct](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/CODE_OF_CONDUCT.md): Participation and reporting expectations.

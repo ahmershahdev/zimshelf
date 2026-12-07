@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<component type="desktop-application">
+  <id>io.github.ahmershahdev.zimshelf</id>
+  <name>ZimShelf</name>
+  <summary>Read and search ZIM archives offline</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.ahmershahdev">
+    <name>Syed Ahmer Shah</name>
+  </developer>
+  <description>
+    <p>ZimShelf is an offline reader for ZIM archives such as Wikipedia snapshots. Open an archive to follow article links and search its contents or titles.</p>
+    <p>Keep a library of local archives, bookmark articles and sections, and download more archives from the Kiwix catalogue for offline reading.</p>
+  </description>
+  <launchable type="desktop-id">io.github.ahmershahdev.zimshelf.desktop</launchable>
+  <url type="homepage">https://github.com/ahmershahdev/zimshelf</url>
+  <url type="bugtracker">https://github.com/ahmershahdev/zimshelf/issues</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" type="development" date="2026-12-07"/>
+  </releases>
+</component>

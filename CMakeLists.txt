@@ -7,7 +7,6 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent Network Quick QuickControls2
 find_package(KF6Kirigami REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(ZIM REQUIRED IMPORTED_TARGET libzim>=9)
-pkg_check_modules(KIWIX REQUIRED IMPORTED_TARGET libkiwix>=14)
 
 qt_standard_project_setup(REQUIRES 6.8)
 qt_add_executable(zimshelf src/main.cpp src/archive.cpp src/archive.h src/catalog.cpp src/catalog.h
@@ -15,7 +14,7 @@ qt_add_executable(zimshelf src/main.cpp src/archive.cpp src/archive.h src/catalo
 target_compile_features(zimshelf PRIVATE cxx_std_17)
 target_link_libraries(zimshelf PRIVATE
     Qt6::Concurrent Qt6::Network Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick
-    PkgConfig::ZIM PkgConfig::KIWIX
+    PkgConfig::ZIM
 )
 
 # Shared Qt installations load QML plugins from their runtime modules.
@@ -30,12 +29,14 @@ qt_add_qml_module(zimshelf URI ZimShelf ${qml_import_options}
 qt_add_resources(zimshelf assets PREFIX "/" FILES assets/reader.css assets/zimshelf-logo.png)
 
 install(TARGETS zimshelf RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/zimshelf)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(desktop_id io.github.ahmershahdev.zimshelf)
     target_compile_definitions(zimshelf PRIVATE ZIMSHELF_DESKTOP_ID="${desktop_id}")
     install(FILES packaging/${desktop_id}.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES packaging/${desktop_id}.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
     install(FILES packaging/${desktop_id}.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/mime/packages)
-    install(FILES assets/zimshelf-logo.png DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps
+    install(FILES packaging/zimshelf-icon-256.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps
         RENAME ${desktop_id}.png)
 endif()

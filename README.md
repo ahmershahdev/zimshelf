@@ -24,13 +24,13 @@ Downloads are stored in the `archives` folder under ZimShelf's application data 
 
 ## Build from source
 
-Use a Linux development environment with a C++17 compiler, CMake 3.21 or later, pkg-config, Qt 6.8 or later (Quick, Quick Controls, Quick Dialogs, Concurrent, and WebEngine Quick), KDE Frameworks 6 Kirigami, libzim 9 or later, and libkiwix 14 or later. Install both the development packages and the corresponding QML modules.
+Use a Linux development environment with a C++17 compiler, CMake 3.21 or later, pkg-config, Qt 6.8 or later (Quick, Quick Controls, Quick Dialogs, Concurrent, Network, and WebEngine Quick), KDE Frameworks 6 Kirigami, and libzim 9 or later with Xapian search support. Install both the development packages and the corresponding QML modules.
 
 On Debian 13, install the build and runtime dependencies with apt.
 
 ```sh
-sudo apt install build-essential cmake pkg-config libxkbcommon-dev \
-  qt6-declarative-dev qt6-webengine-dev libkirigami-dev libzim-dev libkiwix-dev \
+sudo apt install build-essential ca-certificates cmake pkg-config libxkbcommon-dev \
+  qt6-declarative-dev qt6-webengine-dev libkirigami-dev libzim-dev \
   qml6-module-org-kde-kirigami qml6-module-qtwebengine \
   qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
   qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtqml-workerscript
@@ -62,9 +62,22 @@ sudo update-desktop-database /usr/local/share/applications
 
 On Debian, the database commands are provided by `shared-mime-info` and `desktop-file-utils`.
 
-## Roadmap
+## Build and install the Flatpak
 
-The reader, persistent library, bookmarks, and Kiwix catalogue downloads are implemented. Flatpak packaging is planned.
+On Linux, install `flatpak` and `flatpak-builder`, then build from this checkout with the Flathub runtime and SDK.
+
+```sh
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak-builder --user --install --install-deps-from=flathub --force-clean \
+  ../zimshelf-flatpak-build packaging/io.github.ahmershahdev.zimshelf.yml
+flatpak run io.github.ahmershahdev.zimshelf
+```
+
+Use **Open archive** to choose a local file through the desktop file picker. To pass a file from the terminal, forward it through the Flatpak document portal.
+
+```sh
+flatpak run --file-forwarding io.github.ahmershahdev.zimshelf @@ /path/to/archive.zim @@
+```
 
 ## Project information
 

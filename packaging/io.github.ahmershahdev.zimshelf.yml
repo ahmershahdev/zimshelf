@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+id: io.github.ahmershahdev.zimshelf
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+base: io.qt.qtwebengine.BaseApp
+base-version: '6.11'
+command: zimshelf
+
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --socket=pulseaudio
+  - --device=dri
+  - --env=QTWEBENGINEPROCESS_PATH=/app/bin/QtWebEngineProcess
+  - --env=QTWEBENGINE_DICTIONARIES_PATH=/app/qtwebengine_dictionaries
+
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /lib/*.la
+  - /share/doc
+  - /share/man
+cleanup-commands:
+  - /app/cleanup-BaseApp.sh
+
+modules:
+  - name: xapian-core
+    config-opts:
+      - --disable-static
+    cleanup:
+      - /bin
+    sources:
+      - type: archive
+        url: https://oligarchy.co.uk/xapian/1.4.32/xapian-core-1.4.32.tar.xz
+        sha256: c4fd64e81127311756adf5579268d14a79f285ce8ac4ead0930c96195897aece
+
+  - name: libzim
+    buildsystem: meson
+    config-opts:
+      - -Dtests=false
+      - -Dexamples=false
+      - -Dwithout_writer=true
+      - --wrap-mode=nodownload
+    sources:
+      - type: archive
+        url: https://download.openzim.org/release/libzim/libzim-9.8.2.tar.xz
+        sha256: 81e7772e0d49956bfc9d721d4ad9801c9169f2c49276cdd7b7cdca9b8ef41a46
+
+  - name: zimshelf
+    buildsystem: cmake-ninja
+    sources:
+      - type: dir
+        path: ..
+        skip:
+          - .git
+          - .flatpak-builder
+          - build

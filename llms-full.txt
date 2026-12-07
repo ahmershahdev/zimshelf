@@ -13,11 +13,11 @@
 - At narrow widths, the reader and search panel share the available space through explicit view switching.
 - Search results and the welcome screen use the custom QML scrollbar. Archive HTML uses CSS scrollbars and text selection. The search field uses Qt selection colors.
 
-Ctrl+O opens the file picker and Ctrl+F focuses archive search. The reader handles archive HTML with scripts and external requests disabled, so features in an archive that depend on them may be unavailable. The catalogue and downloads require an internet connection. A Flatpak package is on the roadmap.
+Ctrl+O opens the file picker and Ctrl+F focuses archive search. The reader handles archive HTML with scripts and external requests disabled, so features in an archive that depend on them may be unavailable. The catalogue and downloads require an internet connection.
 
 ## Build
 
-Use Linux with a C++17 compiler, CMake 3.21+, pkg-config, Qt 6.8+ with Quick, Quick Controls, Quick Dialogs, Concurrent and WebEngine Quick, KDE Frameworks 6 Kirigami, libzim 9+, and libkiwix 14+. Install the QML runtime modules as well as the development packages.
+Use Linux with a C++17 compiler, CMake 3.21+, pkg-config, Qt 6.8+ with Quick, Quick Controls, Quick Dialogs, Concurrent, Network and WebEngine Quick, KDE Frameworks 6 Kirigami, and libzim 9+ with Xapian search support. Install the QML runtime modules as well as the development packages.
 
 ```sh
 cmake -S . -B build
@@ -25,11 +25,13 @@ cmake --build build
 ./build/zimshelf /path/to/archive.zim
 ```
 
+`packaging/io.github.ahmershahdev.zimshelf.yml` builds the Flatpak using the KDE runtime and Qt WebEngine base app, with versioned Xapian and libzim sources. See the README for the local build and install commands.
+
 ## Source layout
 
 - `CMakeLists.txt` builds the executable and bundles its QML module and reader stylesheet.
 - `src/main.cpp` initializes Qt WebEngine, registers the internal archive URL scheme and request interceptor, and loads the main QML window.
-- `src/archive.h` exposes archive state, open and search actions, and archive URLs to QML. `src/archive.cpp` uses libkiwix for archive metadata and libzim to read entries and search. Each open archive has a unique host. Search runs on a worker thread and discards outdated results when the query or archive changes.
+- `src/archive.h` exposes archive state, open and search actions, and archive URLs to QML. `src/archive.cpp` uses libzim for metadata, reading entries, and search. Each open archive has a unique host. Search runs on a worker thread and discards outdated results when the query or archive changes.
 - `src/shelfstore.cpp` persists archive shortcuts and bookmarks with QSettings. A bookmark combines a local archive file with an article reference independent of the reader's session.
 - `src/catalog.cpp` searches the Kiwix OPDS catalogue over HTTPS, streams ZIM downloads into temporary files, and adds completed archives to the library.
 - `qml/Main.qml` implements the welcome view, responsive search panel, file picker, reader toolbar, and WebEngine view. `qml/LibraryView.qml` displays saved archives and bookmarks. `qml/ShelfButton.qml` and `qml/ShelfScrollBar.qml` style reusable controls. `qml/ShelfArtwork.qml` draws the welcome illustration.
