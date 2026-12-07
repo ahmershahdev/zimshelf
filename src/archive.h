@@ -7,6 +7,7 @@
 #include <QVariantList>
 #include <QWebEngineUrlSchemeHandler>
 
+#include <atomic>
 #include <memory>
 #include <string>
 
@@ -41,6 +42,7 @@ public:
 
     Q_INVOKABLE bool open(const QUrl &source);
     Q_INVOKABLE void search(const QString &query);
+    Q_INVOKABLE void searchLibrary(const QString &query, const QVariantList &archives);
     Q_INVOKABLE bool owns(const QUrl &url) const;
     Q_INVOKABLE QString articleReference(const QUrl &url) const;
     Q_INVOKABLE QUrl articleUrl(const QString &reference) const;
@@ -53,6 +55,7 @@ signals:
 
 private:
     static QUrl entryUrl(const QString &host, const std::string &path);
+    void startSearch(const QString &query, const QVariantList &archives, bool acrossLibrary);
     void setError(const QString &message);
 
     std::shared_ptr<const zim::Archive> m_archive;
@@ -63,6 +66,8 @@ private:
     QByteArray m_articleStyle;
     QVariantList m_results;
     quint64 m_searchGeneration = 0;
+    std::shared_ptr<std::atomic_bool> m_cancelSearch;
     bool m_searching = false;
+    bool m_searchAcrossLibrary = false;
     bool m_hasFullText = false;
 };

@@ -18,6 +18,8 @@ Opening a readable ZIM adds it to **Library → Archives**. The library remember
 
 Reopen an archive from the library to continue from its last article and scroll position. **Contents** opens its start page.
 
+Choose **Search library** to find an article across saved archives. The reader's **Current** and **All archives** controls switch search scope. Library search returns up to 12 matches per archive, with a maximum of 180 results.
+
 Removing an archive from the library removes its shortcut and leaves its ZIM file and bookmarks on disk. If you move a ZIM, open it again from its new location.
 
 ## Download an archive

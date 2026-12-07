@@ -17,6 +17,7 @@ Controls.ApplicationWindow {
     readonly property bool hasArchive: archive.sourceKey.length > 0
     readonly property bool compact: width < 760
     property bool showSearch: false
+    property bool librarySearch: false
     property bool showLibrary: !hasArchive && (shelf.archives.length > 0 || shelf.bookmarks.length > 0)
     property string pendingArticle: ""
     readonly property string displayedArticle: hasArchive ? archive.articleReference(reader.url) : ""
@@ -60,13 +61,29 @@ Controls.ApplicationWindow {
     palette.highlight: accent
     palette.highlightedText: "#ffffff"
 
-    function focusSearch() {
-        if (!hasArchive)
+    function focusSearch(acrossLibrary = librarySearch || !hasArchive) {
+        if (!hasArchive && shelf.archives.length === 0)
             return
+        setSearchScope(acrossLibrary)
         showLibrary = false
         showSearch = true
         query.forceActiveFocus()
         query.selectAll()
+    }
+
+    function setSearchScope(acrossLibrary) {
+        if (librarySearch === acrossLibrary)
+            return
+        librarySearch = acrossLibrary
+        query.clear()
+        submitSearch()
+    }
+
+    function openSearchResult(result) {
+        if (librarySearch)
+            openArchive(result.source, result.article)
+        else
+            openArticle(result.url)
     }
 
     function openArticle(url) {
@@ -183,15 +200,20 @@ Controls.ApplicationWindow {
 
     function submitSearch() {
         submittedQuery = query.text.trim()
-        archive.search(submittedQuery)
+        if (librarySearch)
+            archive.searchLibrary(submittedQuery, shelf.archives)
+        else
+            archive.search(submittedQuery)
     }
 
     Connections {
         target: window.archive
 
         function onArchiveChanged() {
-            query.clear()
-            window.submittedQuery = ""
+            if (!window.librarySearch) {
+                query.clear()
+                window.submittedQuery = ""
+            }
             window.resetReaderHistory = true
             window.openArchivePage(window.pendingArticle)
         }
@@ -311,8 +333,12 @@ Controls.ApplicationWindow {
                     text: window.showLibrary ? (window.hasArchive ? qsTr("Reader") : qsTr("Home")) : qsTr("Library")
                     onClicked: {
                         window.showLibrary = !window.showLibrary
-                        if (!window.showLibrary && window.hasArchive)
-                            reader.forceActiveFocus()
+                        if (!window.showLibrary) {
+                            if (window.hasArchive)
+                                reader.forceActiveFocus()
+                            else
+                                window.showSearch = false
+                        }
                     }
                 }
 
@@ -362,12 +388,13 @@ Controls.ApplicationWindow {
             shelf: window.shelf
             onImportRequested: filePicker.open()
             onOpenRequested: (source, article) => window.openArchive(source, article)
+            onSearchRequested: window.focusSearch(true)
         }
 
         Flickable {
             id: welcome
 
-            visible: !window.hasArchive && !window.showLibrary
+            visible: !window.hasArchive && !window.showLibrary && !window.showSearch
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
@@ -464,14 +491,14 @@ Controls.ApplicationWindow {
         }
 
         RowLayout {
-            visible: window.hasArchive && !window.showLibrary
+            visible: !window.showLibrary && (window.hasArchive || window.showSearch)
             Layout.fillWidth: true
             Layout.fillHeight: true
             spacing: 0
 
             Rectangle {
-                visible: !window.compact || window.showSearch
-                Layout.fillWidth: window.compact
+                visible: !window.compact || window.showSearch || !window.hasArchive
+                Layout.fillWidth: window.compact || !window.hasArchive
                 Layout.fillHeight: true
                 Layout.preferredWidth: 278
                 color: window.surface
@@ -481,10 +508,14 @@ Controls.ApplicationWindow {
                     anchors.margins: 20
                     spacing: 14
 
-                    SectionLabel { text: qsTr("Current archive") }
+                    SectionLabel {
+                        visible: window.hasArchive && !window.librarySearch
+                        text: qsTr("Current archive")
+                    }
 
                     ShelfLabel {
                         Layout.fillWidth: true
+                        visible: window.hasArchive && !window.librarySearch
                         color: window.ink
                         text: window.archive.title
                         font.pixelSize: 23
@@ -496,11 +527,37 @@ Controls.ApplicationWindow {
 
                     Rectangle {
                         Layout.fillWidth: true
+                        visible: window.hasArchive && !window.librarySearch
                         implicitHeight: 1
                         color: window.rule
                     }
 
-                    SectionLabel { text: qsTr("Find an article") }
+                    SectionLabel { text: window.librarySearch ? qsTr("Search your library") : qsTr("Find an article") }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: window.hasArchive && window.shelf.archives.length > 0
+                        spacing: 5
+
+                        ShelfButton {
+                            Layout.fillWidth: true
+                            text: qsTr("Current")
+                            Accessible.name: qsTr("Search the current archive")
+                            Accessible.checkable: true
+                            Accessible.checked: !window.librarySearch
+                            primary: !window.librarySearch
+                            onClicked: window.focusSearch(false)
+                        }
+
+                        ShelfButton {
+                            Layout.fillWidth: true
+                            text: qsTr("All archives")
+                            Accessible.checkable: true
+                            Accessible.checked: window.librarySearch
+                            primary: window.librarySearch
+                            onClicked: window.focusSearch(true)
+                        }
+                    }
 
                     Controls.TextField {
                         id: query
@@ -512,7 +569,8 @@ Controls.ApplicationWindow {
                         placeholderTextColor: window.muted
                         selectionColor: window.accent
                         selectedTextColor: window.palette.highlightedText
-                        placeholderText: window.archive.hasFullText ? qsTr("Search articles") : qsTr("Search titles")
+                        placeholderText: window.librarySearch ? qsTr("Search all saved archives")
+                            : window.archive.hasFullText ? qsTr("Search articles") : qsTr("Search titles")
                         Accessible.name: placeholderText
                         selectByMouse: true
                         maximumLength: 300
@@ -533,7 +591,7 @@ Controls.ApplicationWindow {
                     ShelfButton {
                         Layout.fillWidth: true
                         primary: true
-                        text: qsTr("Search archive")
+                        text: qsTr("Search")
                         enabled: query.text.trim().length > 0
                         onClicked: window.submitSearch()
                     }
@@ -568,25 +626,26 @@ Controls.ApplicationWindow {
                         onModelChanged: currentIndex = count > 0 ? 0 : -1
                         Keys.onReturnPressed: {
                             if (currentIndex >= 0)
-                                window.openArticle(model[currentIndex].url)
+                                window.openSearchResult(model[currentIndex])
                         }
 
                         delegate: ShelfButton {
                             required property var modelData
                             width: Math.max(0, results.width - 18)
-                            text: modelData.title
+                            text: window.librarySearch ? qsTr("%1 · %2").arg(modelData.title).arg(modelData.archiveTitle)
+                                                       : modelData.title
                             labelAlignment: Text.AlignLeft
                             current: results.activeFocus && ListView.isCurrentItem
                             Controls.ToolTip.visible: hovered && labelTruncated
                             Controls.ToolTip.text: text
-                            onClicked: window.openArticle(modelData.url)
+                            onClicked: window.openSearchResult(modelData)
                         }
                     }
                 }
             }
 
             ColumnLayout {
-                visible: !window.compact || !window.showSearch
+                visible: window.hasArchive && (!window.compact || !window.showSearch)
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: 0

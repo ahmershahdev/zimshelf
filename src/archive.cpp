@@ -24,6 +24,24 @@ struct SearchOutcome {
     QVariantList results;
     QString error;
 };
+
+template<typename Append>
+void collectMatches(const zim::Archive &archive, const std::string &term, int limit, Append append)
+{
+    if (archive.hasFulltextIndex()) {
+        zim::Searcher searcher(archive);
+        const auto matches = searcher.search(zim::Query().setQuery(term)).getResults(0, limit);
+        for (auto it = matches.begin(); it != matches.end(); ++it) {
+            append(it.getTitle(), it.getPath());
+        }
+    } else {
+        zim::SuggestionSearcher searcher(archive);
+        const auto matches = searcher.suggest(term).getResults(0, limit);
+        for (const auto &match : matches) {
+            append(match.getTitle(), match.getPath());
+        }
+    }
+}
 }
 
 ArchiveReader::ArchiveReader()
@@ -79,7 +97,11 @@ bool ArchiveReader::open(const QUrl &source)
         m_source = QUrl::fromLocalFile(archivePath);
         const auto baseName = file.completeBaseName();
         m_title = title.isEmpty() ? (baseName.isEmpty() ? file.fileName() : baseName) : title;
-        search({});
+        if (m_searchAcrossLibrary) {
+            setError({});
+        } else {
+            search({});
+        }
         emit archiveChanged();
         return true;
     } catch (const std::exception &) {
@@ -118,10 +140,25 @@ QUrl ArchiveReader::articleUrl(const QString &reference) const
 
 void ArchiveReader::search(const QString &query)
 {
+    startSearch(query, {}, false);
+}
+
+void ArchiveReader::searchLibrary(const QString &query, const QVariantList &archives)
+{
+    startSearch(query, archives, true);
+}
+
+void ArchiveReader::startSearch(const QString &query, const QVariantList &archives, bool acrossLibrary)
+{
     const auto generation = ++m_searchGeneration;
-    const auto term = query.trimmed();
+    if (m_cancelSearch) {
+        m_cancelSearch->store(true, std::memory_order_relaxed);
+    }
+    m_cancelSearch = std::make_shared<std::atomic_bool>(false);
+    m_searchAcrossLibrary = acrossLibrary;
+    const auto term = query.trimmed().toStdString();
     m_results.clear();
-    m_searching = m_archive && !term.isEmpty();
+    m_searching = !term.empty() && (acrossLibrary ? !archives.isEmpty() : bool(m_archive));
     setError({});
     emit resultsChanged();
     if (!m_searching) {
@@ -141,30 +178,53 @@ void ArchiveReader::search(const QString &query)
         emit resultsChanged();
     });
 
-    watcher->setFuture(QtConcurrent::run([archive = m_archive, host = m_home.host(),
-                                         fullText = m_hasFullText, term] {
+    watcher->setFuture(QtConcurrent::run([archive = m_archive, currentSource = m_source, host = m_home.host(),
+                                         term, archives, acrossLibrary, cancelled = m_cancelSearch] {
         SearchOutcome outcome;
-        const auto append = [&outcome, &host](const std::string &title, const std::string &path) {
-            outcome.results.append(QVariantMap{{QStringLiteral("title"), QString::fromStdString(title)},
-                                               {QStringLiteral("url"), entryUrl(host, path)}});
-        };
-        try {
-            constexpr auto limit = 60;
-            if (fullText) {
-                zim::Searcher searcher(*archive);
-                const auto matches = searcher.search(zim::Query().setQuery(term.toStdString())).getResults(0, limit);
-                for (auto it = matches.begin(); it != matches.end(); ++it) {
-                    append(it.getTitle(), it.getPath());
-                }
-            } else {
-                zim::SuggestionSearcher searcher(*archive);
-                const auto matches = searcher.suggest(term.toStdString()).getResults(0, limit);
-                for (const auto &match : matches) {
-                    append(match.getTitle(), match.getPath());
-                }
+        if (!acrossLibrary) {
+            try {
+                collectMatches(*archive, term, 60, [&outcome, &host](const auto &title, const auto &path) {
+                    outcome.results.append(QVariantMap{{QStringLiteral("title"), QString::fromStdString(title)},
+                                                       {QStringLiteral("url"), entryUrl(host, path)}});
+                });
+            } catch (const std::exception &) {
+                outcome.error = tr("The archive could not be searched.");
             }
-        } catch (...) {
-            outcome.error = tr("The archive could not be searched.");
+            return outcome;
+        }
+
+        constexpr auto perArchive = 12;
+        constexpr auto maxResults = 180;
+        int searched = 0;
+        for (const auto &record : archives) {
+            if (cancelled->load(std::memory_order_relaxed) || outcome.results.size() >= maxResults) {
+                break;
+            }
+            const auto details = record.toMap();
+            const auto source = details.value(QStringLiteral("source")).toUrl();
+            const auto archiveTitle = details.value(QStringLiteral("title")).toString();
+            if (!source.isLocalFile()) {
+                continue;
+            }
+            try {
+                const auto active = source == currentSource && archive
+                    ? archive : std::make_shared<const zim::Archive>(source.toLocalFile().toStdString());
+                collectMatches(*active, term, perArchive, [&](const auto &title, const auto &path) {
+                    if (outcome.results.size() < maxResults) {
+                        outcome.results.append(QVariantMap{
+                            {QStringLiteral("title"), QString::fromStdString(title)},
+                            {QStringLiteral("archiveTitle"), archiveTitle},
+                            {QStringLiteral("source"), source},
+                            {QStringLiteral("article"), entryUrl(QLatin1String(bookmarkHost), path).toString(QUrl::FullyEncoded)}});
+                    }
+                });
+                ++searched;
+            } catch (const std::exception &) {
+                // An archive can have moved or become unreadable since it was added.
+            }
+        }
+        if (searched == 0 && !cancelled->load(std::memory_order_relaxed)) {
+            outcome.error = tr("None of the saved archives could be searched. Check their file locations.");
         }
         return outcome;
     }));

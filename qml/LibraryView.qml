@@ -18,6 +18,7 @@ Item {
 
     signal importRequested()
     signal openRequested(string source, string article)
+    signal searchRequested()
 
     ColumnLayout {
         anchors.top: parent.top
@@ -28,13 +29,23 @@ Item {
         width: Math.min(parent.width - (library.compact ? 32 : 80), 1056)
         spacing: 18
 
-        Text {
+        RowLayout {
             Layout.fillWidth: true
-            text: qsTr("Library")
-            color: library.palette.windowText
-            font.pixelSize: library.compact ? 30 : 40
-            font.weight: Font.DemiBold
-            textFormat: Text.PlainText
+
+            Text {
+                Layout.fillWidth: true
+                text: qsTr("Library")
+                color: library.palette.windowText
+                font.pixelSize: library.compact ? 30 : 40
+                font.weight: Font.DemiBold
+                textFormat: Text.PlainText
+            }
+
+            ShelfButton {
+                visible: library.shelf.archives.length > 0
+                text: qsTr("Search library")
+                onClicked: library.searchRequested()
+            }
         }
 
         RowLayout {
