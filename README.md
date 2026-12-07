@@ -6,6 +6,8 @@ ZimShelf is a native Qt/Kirigami desktop app for reading ZIM archives, including
 
 ## Read an archive
 
+The live demonstration uses the [Field atlas example](examples/field-atlas), a small collection of offline articles you can navigate and search.
+
 Choose **Open archive** and select a local `.zim` file. ZimShelf opens the archive's start page and keeps article links and assets inside the archive. Search looks through article content when the archive has a full-text index and falls back to titles when it does not. **Ctrl+O** opens an archive and **Ctrl+F** focuses search.
 
 The interface adapts to narrow windows. On narrow screens, use **Search** and **Reader** to switch between views. The app uses a dark theme with amber selection, and article pages use a paper-colored scrollbar track and amber text selection.

@@ -1,28 +1,41 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 html {
-    scrollbar-color: #817967 #eae4d8 !important;
+    --reader-paper: #fffefc;
+    --reader-ink: #232a3d;
+    --reader-link: #5141ad;
+    --reader-visited: #664890;
+    --reader-track: #f0eff7;
+    --reader-thumb: #8e89ac;
+    scrollbar-color: var(--reader-thumb) var(--reader-track) !important;
     scrollbar-width: thin !important;
-    background-color: #fbf8f0;
+    background-color: var(--reader-paper);
 }
 
 :where(body) {
-    margin: clamp(1rem, 4vw, 3.5rem) auto;
-    padding-inline: clamp(1rem, 3vw, 2.5rem);
-    max-width: 78ch;
-    color: #222720;
+    margin: clamp(1.5rem, 5vw, 4rem) auto;
+    padding-inline: clamp(1rem, 4vw, 2.75rem);
+    max-width: 74ch;
+    color: var(--reader-ink);
+    font: 17px/1.62 Georgia, "DejaVu Serif", serif;
+}
+
+:where(h1, h2, h3) {
+    line-height: 1.18;
+    letter-spacing: -0.025em;
 }
 
 :where(a:link) {
-    color: #235c46;
+    color: var(--reader-link);
+    text-underline-offset: 0.19em;
 }
 
 :where(a:visited) {
-    color: #635131;
+    color: var(--reader-visited);
 }
 
 ::selection {
-    color: #172019 !important;
-    background-color: #dfbc76 !important;
+    color: #211746 !important;
+    background-color: #ddd4ff !important;
 }
 
 ::-webkit-scrollbar {
@@ -31,14 +44,14 @@ html {
 }
 
 ::-webkit-scrollbar-track {
-    background: #eae4d8;
+    background: var(--reader-track);
 }
 
 ::-webkit-scrollbar-thumb {
     border-radius: 8px;
-    background: #817967;
+    background: var(--reader-thumb);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: #565044;
+    background: var(--reader-link);
 }

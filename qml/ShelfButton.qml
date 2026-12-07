@@ -10,8 +10,8 @@ Button {
     property int labelAlignment: Text.AlignHCenter
     readonly property bool labelTruncated: label.truncated
 
-    implicitHeight: 44
-    horizontalPadding: 15
+    implicitHeight: 42
+    horizontalPadding: 14
     hoverEnabled: true
     font.pixelSize: 14
     font.weight: Font.DemiBold
@@ -23,20 +23,16 @@ Button {
         horizontalAlignment: button.labelAlignment
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
-        color: !button.enabled ? "#78847a" : button.primary ? "#172019" : "#efece2"
+        color: !button.enabled ? "#65728b" : button.primary ? button.palette.highlightedText : button.palette.buttonText
     }
 
     background: Rectangle {
-        radius: 9
+        radius: 10
         border.width: button.visualFocus || button.current ? 2 : 1
-        border.color: button.visualFocus || button.current ? "#f4d28d"
-            : button.primary && button.enabled ? "#e8c588" : "#465349"
-        color: {
-            if (!button.enabled)
-                return "#222f27"
-            if (button.primary)
-                return button.down ? "#c9a76b" : button.hovered ? "#f3d59a" : "#e8c588"
-            return button.down ? "#334039" : button.hovered ? "#27342d" : "#1b2520"
-        }
+        border.color: button.visualFocus || button.current || (button.primary && button.enabled)
+            ? button.palette.highlight : button.palette.mid
+        color: !button.enabled ? button.palette.alternateBase
+            : button.primary ? (button.down ? button.palette.dark : button.palette.highlight)
+            : button.down ? button.palette.light : button.hovered ? button.palette.button : button.palette.base
     }
 }

@@ -25,11 +25,12 @@ Controls.ApplicationWindow {
     property string submittedQuery: ""
     property string articleError: ""
     property bool resetReaderHistory: false
-    readonly property color ink: "#f6f0e2"
-    readonly property color muted: "#b7c2b5"
-    readonly property color accent: "#e8c588"
-    readonly property color surface: "#1b2821"
-    readonly property color rule: "#3a493e"
+    readonly property color ink: "#20273a"
+    readonly property color muted: "#57647b"
+    readonly property color accent: "#5141ad"
+    readonly property color surface: "#f2f3f8"
+    readonly property color rule: "#dce0ec"
+    readonly property color panel: "#ffffff"
 
     title: hasArchive ? qsTr("%1 · ZimShelf").arg(archive.title) : "ZimShelf"
     width: 1180
@@ -37,20 +38,21 @@ Controls.ApplicationWindow {
     minimumWidth: 320
     minimumHeight: 400
     visible: true
-    color: "#101a15"
+    color: "#f7f8fc"
+    font.family: "sans-serif"
     palette.window: color
     palette.windowText: ink
-    palette.base: surface
-    palette.alternateBase: "#26352c"
-    palette.button: "#27362c"
+    palette.base: panel
+    palette.alternateBase: surface
+    palette.button: "#eeebfd"
     palette.buttonText: ink
-    palette.light: "#344337"
+    palette.light: "#e3deff"
     palette.mid: rule
-    palette.dark: "#0e1712"
+    palette.dark: "#392b89"
     palette.text: ink
     palette.placeholderText: muted
     palette.highlight: accent
-    palette.highlightedText: "#172019"
+    palette.highlightedText: "#ffffff"
 
     function focusSearch() {
         if (!hasArchive)
@@ -116,10 +118,9 @@ Controls.ApplicationWindow {
     }
 
     component SectionLabel: ShelfLabel {
-        color: window.accent
-        font.pixelSize: 12
+        color: window.muted
+        font.pixelSize: 13
         font.weight: Font.DemiBold
-        font.letterSpacing: 1.8
     }
 
     ColumnLayout {
@@ -128,8 +129,8 @@ Controls.ApplicationWindow {
 
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: 68
-            color: "#15211a"
+            implicitHeight: 64
+            color: window.panel
 
             RowLayout {
                 anchors.fill: parent
@@ -137,18 +138,25 @@ Controls.ApplicationWindow {
                 anchors.rightMargin: anchors.leftMargin
                 spacing: window.compact ? 6 : 12
 
-                Image {
-                    Layout.preferredWidth: 34
-                    Layout.preferredHeight: 34
-                    source: "qrc:/assets/zimshelf-logo.png"
-                    sourceSize.width: 96
-                    fillMode: Image.PreserveAspectFit
+                Rectangle {
+                    Layout.preferredWidth: window.compact ? 28 : 36
+                    Layout.preferredHeight: width
+                    radius: 9
+                    color: window.palette.button
+
+                    ShelfLabel {
+                        anchors.centerIn: parent
+                        text: "Z"
+                        color: window.accent
+                        font.pixelSize: window.compact ? 16 : 21
+                        font.weight: Font.Bold
+                    }
                 }
 
                 ShelfLabel {
                     text: "ZimShelf"
                     color: window.ink
-                    font.pixelSize: window.compact ? 17 : 20
+                    font.pixelSize: window.compact ? 16 : 19
                     font.weight: Font.DemiBold
                 }
 
@@ -177,6 +185,7 @@ Controls.ApplicationWindow {
                 }
 
                 ShelfButton {
+                    primary: !window.hasArchive
                     visible: !window.hasArchive || !window.compact || window.showLibrary
                     text: window.compact ? qsTr("Open") : qsTr("Open archive")
                     Accessible.name: qsTr("Open archive")
@@ -200,6 +209,7 @@ Controls.ApplicationWindow {
         }
 
         LibraryView {
+            id: library
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: window.showLibrary
@@ -236,12 +246,12 @@ Controls.ApplicationWindow {
                         id: welcomeCard
                         anchors.fill: parent
                         implicitHeight: hero.implicitHeight + (window.compact ? 44 : 72)
-                        radius: 20
+                        radius: 18
                         border.color: window.rule
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
-                            GradientStop { position: 0; color: "#1a2a21" }
-                            GradientStop { position: 1; color: "#293c30" }
+                            GradientStop { position: 0; color: "#ffffff" }
+                            GradientStop { position: 1; color: "#eeebfc" }
                         }
 
                         GridLayout {
@@ -258,37 +268,45 @@ Controls.ApplicationWindow {
                                 Layout.preferredWidth: 485
                                 spacing: 16
 
-                                SectionLabel {
-                                    text: qsTr("OFFLINE ZIM READER")
-                                }
-
                                 ShelfLabel {
                                     Layout.fillWidth: true
-                                    text: qsTr("Your offline\nlibrary.")
+                                    text: qsTr("Read offline")
                                     color: window.ink
-                                    font.family: "serif"
-                                    font.pixelSize: window.compact ? 42 : 70
-                                    lineHeight: 0.94
+                                    font.pixelSize: window.compact ? 35 : 55
+                                    font.weight: Font.DemiBold
                                     wrapMode: Text.Wrap
                                 }
 
                                 ShelfLabel {
                                     Layout.fillWidth: true
-                                    text: qsTr("Open a ZIM archive to browse and search its articles without an internet connection.")
+                                    text: qsTr("Open a ZIM file from your device or find an archive in the Kiwix catalogue.")
                                     font.pixelSize: 16
                                     lineHeight: 1.25
                                     wrapMode: Text.WordWrap
                                 }
 
-                                ShelfButton {
+                                ColumnLayout {
                                     Layout.topMargin: 5
-                                    primary: true
-                                    text: qsTr("Choose a ZIM file")
-                                    onClicked: filePicker.open()
+                                    spacing: 8
+
+                                    ShelfButton {
+                                        primary: true
+                                        text: qsTr("Open a ZIM file")
+                                        onClicked: filePicker.open()
+                                    }
+
+                                    ShelfButton {
+                                        text: qsTr("Browse catalogue")
+                                        onClicked: {
+                                            library.page = 2
+                                            window.showLibrary = true
+                                        }
+                                    }
                                 }
                             }
 
                             ShelfArtwork {
+                                visible: !window.compact
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 388
                                 Layout.preferredHeight: window.compact ? 185 : 345
@@ -310,15 +328,15 @@ Controls.ApplicationWindow {
                 visible: !window.compact || window.showSearch
                 Layout.fillWidth: window.compact
                 Layout.fillHeight: true
-                Layout.preferredWidth: 310
+                Layout.preferredWidth: 278
                 color: window.surface
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 18
-                    spacing: 12
+                    anchors.margins: 20
+                    spacing: 14
 
-                    SectionLabel { text: qsTr("CURRENT ARCHIVE") }
+                    SectionLabel { text: qsTr("Current archive") }
 
                     ShelfLabel {
                         Layout.fillWidth: true
@@ -337,7 +355,7 @@ Controls.ApplicationWindow {
                         color: window.rule
                     }
 
-                    SectionLabel { text: qsTr("FIND AN ARTICLE") }
+                    SectionLabel { text: qsTr("Find an article") }
 
                     Controls.TextField {
                         id: query
@@ -348,17 +366,17 @@ Controls.ApplicationWindow {
                         color: window.ink
                         placeholderTextColor: window.muted
                         selectionColor: window.accent
-                        selectedTextColor: "#172019"
+                        selectedTextColor: window.palette.highlightedText
                         placeholderText: window.archive.hasFullText ? qsTr("Search articles") : qsTr("Search titles")
                         Accessible.name: placeholderText
                         selectByMouse: true
                         maximumLength: 300
                         inputMethodHints: Qt.ImhNoAutoUppercase
                         background: Rectangle {
-                            radius: 8
-                            color: "#111d16"
+                            radius: 10
+                            color: window.panel
                             border.width: query.activeFocus ? 2 : 1
-                            border.color: query.activeFocus ? window.accent : "#58665a"
+                            border.color: query.activeFocus ? window.accent : window.rule
                         }
                         onAccepted: window.submitSearch()
                         onTextEdited: {
@@ -431,13 +449,13 @@ Controls.ApplicationWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: toolbar.implicitHeight + 16
-                    color: "#223128"
+                    color: window.panel
 
                     GridLayout {
                         id: toolbar
                         anchors.fill: parent
-                        anchors.leftMargin: 12
-                        anchors.rightMargin: 12
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 16
                         anchors.topMargin: 8
                         anchors.bottomMargin: 8
                         columns: window.width < 430 ? 2 : 5
@@ -455,7 +473,7 @@ Controls.ApplicationWindow {
                             onClicked: reader.goForward()
                         }
                         ShelfButton {
-                            text: qsTr("Start page")
+                            text: qsTr("Contents")
                             onClicked: window.openArticle(window.archive.home)
                         }
                         ShelfButton {
@@ -485,7 +503,7 @@ Controls.ApplicationWindow {
                     id: reader
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    backgroundColor: "#fbf8f0"
+                    backgroundColor: "#fffefc"
                     url: window.hasArchive ? window.archive.home : "about:blank"
                     settings.javascriptEnabled: false
                     settings.localContentCanAccessRemoteUrls: false

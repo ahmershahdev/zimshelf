@@ -16,7 +16,7 @@ Canvas {
         ctx.translate(width / 2, height / 2)
         ctx.scale(unit, unit)
 
-        ctx.strokeStyle = "#3f5246"
+        ctx.strokeStyle = "#ded8f2"
         ctx.lineWidth = 1
         for (let grid = -160; grid <= 160; grid += 20) {
             ctx.beginPath()
@@ -28,16 +28,16 @@ Canvas {
         }
 
         const glow = ctx.createRadialGradient(0, 0, 24, 0, 0, 150)
-        glow.addColorStop(0, "#6b6b43")
-        glow.addColorStop(1, "#26382d")
+        glow.addColorStop(0, "#ffffff")
+        glow.addColorStop(1, "#c7b9f0")
         ctx.fillStyle = glow
-        ctx.strokeStyle = "#a08c62"
+        ctx.strokeStyle = "#a18bd8"
         ctx.beginPath()
         ctx.arc(0, 0, 144, 0, Math.PI * 2)
         ctx.fill()
         ctx.stroke()
 
-        ctx.strokeStyle = "#867c57"
+        ctx.strokeStyle = "#a18bd8"
         for (let ring = 56; ring <= 126; ring += 14) {
             ctx.beginPath()
             ctx.ellipse(-ring * 0.56, -ring, ring * 1.12, ring * 2)
@@ -47,9 +47,9 @@ Canvas {
             ctx.stroke()
         }
 
-        ctx.strokeStyle = "#e7c788"
+        ctx.strokeStyle = "#5141ad"
         ctx.lineWidth = 2
-        ctx.fillStyle = "#24332a"
+        ctx.fillStyle = "#f8f5ff"
         ctx.beginPath()
         ctx.moveTo(-66, -37)
         ctx.quadraticCurveTo(-34, -50, 0, -27)
@@ -71,7 +71,7 @@ Canvas {
         }
         ctx.stroke()
 
-        ctx.fillStyle = "#e7c788"
+        ctx.fillStyle = "#5141ad"
         for (const point of [[-144, 0], [144, 0], [0, -144], [0, 144]]) {
             ctx.beginPath()
             ctx.arc(point[0], point[1], 3.5, 0, Math.PI * 2)

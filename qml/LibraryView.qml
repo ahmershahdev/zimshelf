@@ -30,10 +30,10 @@ Item {
 
         Text {
             Layout.fillWidth: true
-            text: qsTr("Your library")
+            text: qsTr("Library")
             color: library.palette.windowText
-            font.family: "serif"
-            font.pixelSize: library.compact ? 38 : 56
+            font.pixelSize: library.compact ? 30 : 40
+            font.weight: Font.DemiBold
             textFormat: Text.PlainText
         }
 
