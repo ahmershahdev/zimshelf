@@ -1,5 +1,6 @@
 - [Home](Home)
 - [User Guide](User-Guide)
+- [Screenshots](Screenshots)
 - [Architecture](Architecture)
 - [Testing](Testing)
 - [Releasing](Releasing)

@@ -111,8 +111,7 @@ ColumnLayout {
         standardButtons: Controls.Dialog.Yes | Controls.Dialog.Cancel
         modal: true
         onAccepted: queue.catalog.discardDownload(url)
-        Controls.Label {
-            width: parent.width
+        contentItem: Controls.Label {
             text: qsTr("ZimShelf will delete the downloaded portion and free that space.")
             wrapMode: Text.WordWrap
         }

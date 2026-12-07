@@ -39,7 +39,7 @@ erDiagram
     ARTICLE ||--o{ HIGHLIGHT : has
     ARTICLE ||--o{ COLLECTION_ITEM : references
     COLLECTION ||--o{ COLLECTION_ITEM : orders
-    DOWNLOAD o|--o| ARCHIVE : produces
+    DOWNLOAD |o--o| ARCHIVE : produces
 
     ARCHIVE {
         string source_url PK

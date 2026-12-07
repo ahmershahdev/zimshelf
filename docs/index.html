@@ -30,12 +30,15 @@
     </nav>
   </header>
 
-  <main class="wrap">
+  <main class="wrap" itemscope itemtype="https://schema.org/SoftwareApplication">
+    <meta itemprop="name" content="ZimShelf">
+    <meta itemprop="operatingSystem" content="Linux">
+    <meta itemprop="applicationCategory" content="UtilitiesApplication">
     <section class="intro" aria-labelledby="overview">
       <h1 id="overview">An offline reader for ZIM archives</h1>
-      <p>Read a saved encyclopedia or field guide, search your whole library, and keep the passages you want to revisit. ZimShelf runs on Linux and stores your reading data locally.</p>
+      <p itemprop="description">Read a saved encyclopedia or field guide, search your whole library, and keep the passages you want to revisit. ZimShelf runs on Linux and stores your reading data locally.</p>
       <div class="actions">
-        <a class="primary" href="https://github.com/ahmershahdev/zimshelf/releases">Download ZimShelf</a>
+        <a class="primary" itemprop="downloadUrl" href="https://github.com/ahmershahdev/zimshelf/releases">Download ZimShelf</a>
         <a href="https://github.com/ahmershahdev/zimshelf#build-from-source">Build from source</a>
       </div>
     </section>

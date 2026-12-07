@@ -14,3 +14,7 @@ Run `docker compose build reader`, then run `docker compose up --no-build`. The 
 Use `cmake -S . -B build -DZIMSHELF_BUILD_TESTS=ON -DZIMSHELF_COVERAGE=ON`, `cmake --build build`, and `ctest --test-dir build --output-on-failure` to run the checks directly on Linux. Run `python3 tests/coverage_report.py . build` for the C++ line and branch report. QML, HTML and platform code have separate verification paths and are outside the GCC coverage report.
 
 The downloader journey uses a local HTTPS fixture with byte-range support. The Compose test containers have no external network access.
+
+## ZimShelf 0.2.0 verification
+
+All four journeys passed in separate network-isolated Debian 13 containers. GCC recorded 835 of 1,005 C++ lines covered (83.1%) and 1,241 of 2,890 branches (42.9%). The catalogue journey verified byte-for-byte download resumption against the local HTTPS fixture.

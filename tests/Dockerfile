@@ -4,7 +4,7 @@ FROM ${BASE_IMAGE}
 ARG INSTALL_DEPS=ON
 
 RUN if [ "${INSTALL_DEPS}" = ON ]; then apt-get update && apt-get install -y --no-install-recommends \
-    build-essential ca-certificates cmake desktop-file-utils dpkg-dev \
+    build-essential ca-certificates cmake desktop-file-utils dpkg-dev file \
     libkirigami-dev libxkbcommon-dev libzim-dev ninja-build openssl pkg-config \
     python3 python3-websocket qt6-declarative-dev qt6-webengine-dev \
     qml6-module-org-kde-kirigami qml6-module-qtqml-workerscript qml6-module-qtquick \

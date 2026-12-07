@@ -5,6 +5,7 @@
 ZimShelf is an offline Linux desktop reader for ZIM archives. Open a file, search one archive or a library, and save reading material locally.
 
 - [User Guide](User-Guide)
+- [Screenshots](Screenshots)
 - [Architecture and data model](Architecture)
 - [Testing and coverage](Testing)
 - [Releases and packaging](Releasing)

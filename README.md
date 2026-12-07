@@ -6,6 +6,12 @@ ZimShelf is a native Linux desktop app for reading and organizing ZIM archives, 
 
 [Releases](https://github.com/ahmershahdev/zimshelf/releases) · [User guide](docs/wiki/User-Guide.md) · [Architecture and data model](docs/wiki/Architecture.md) · [Testing](docs/wiki/Testing.md)
 
+## Screenshots
+
+![ZimShelf reading the Field atlas with archive search and reader controls](docs/images/reader.png)
+
+[View the library and storage screenshots](docs/wiki/Screenshots.md).
+
 ## Read an archive
 
 The live demonstration uses the [Field atlas example](examples/field-atlas), a small collection of offline articles you can navigate and search.
@@ -64,7 +70,7 @@ Pass a file path to open it at launch.
 
 ## Install on Linux
 
-For Debian 13 on the architecture listed on an asset, download the `.deb` from [Releases](https://github.com/ahmershahdev/zimshelf/releases) and install it with `sudo apt install ./zimshelf_<version>_<arch>.deb`. You can also build a Debian package with `cpack --config build/CPackConfig.cmake`.
+For Debian 13 on the architecture listed on an asset, download the `.deb` from [Releases](https://github.com/ahmershahdev/zimshelf/releases) and install it with `sudo apt install ./zimshelf_<version>_<arch>.deb`. To build the package, install `dpkg-dev` and `file`, then run `cpack --config build/CPackConfig.cmake`.
 
 Install ZimShelf under `/usr/local` to add it to the application menu and make it available in the **Open With** menu for `.zim` files. Run these commands after building.
 
