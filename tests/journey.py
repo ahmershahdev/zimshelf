@@ -107,9 +107,11 @@ def main():
         second = temporary / "Reference atlas.zim"
         for file, language in ((first, "eng"), (second, "fra")):
             subprocess.run([
-                "zimwriterfs", "--welcome=index.html", "--illustration=illustration.png",
-                f"--language={language}", f"--title={file.stem}", "--description=Integration fixture",
-                "--creator=ZimShelf", "--publisher=ZimShelf", str(article_tree), str(file)
+                "zimwriterfs", "--welcome", "index.html", "--illustration", "illustration.png",
+                "--language", language, "--name", f"zimshelf-integration-{language}",
+                "--title", file.stem, "--description", "Integration fixture",
+                "--creator", "ZimShelf", "--publisher", "ZimShelf", "--threads", "1",
+                str(article_tree), str(file)
             ], check=True)
         env = dict(os.environ, LANG="C.UTF-8", XDG_CONFIG_HOME=str(temporary / "config"),
                    XDG_DATA_HOME=str(temporary / "data"), XDG_CACHE_HOME=str(temporary / "cache"))
