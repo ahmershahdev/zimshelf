@@ -11,13 +11,18 @@
   </developer>
   <description>
     <p>ZimShelf is an offline reader for ZIM archives such as Wikipedia snapshots. Open an archive to follow article links and search its contents or titles.</p>
-    <p>Keep a library of local archives, bookmark articles and sections, and download more archives from the Kiwix catalogue for offline reading.</p>
+    <p>Search across saved archives, bookmark your reading position, highlight passages, and organize articles with notes. Browse the Kiwix catalogue and track storage or unfinished downloads in the library.</p>
   </description>
   <launchable type="desktop-id">io.github.ahmershahdev.zimshelf.desktop</launchable>
   <url type="homepage">https://github.com/ahmershahdev/zimshelf</url>
   <url type="bugtracker">https://github.com/ahmershahdev/zimshelf/issues</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.0" date="2026-12-07">
+      <description>
+        <p>Add reading collections, saved highlights, library search filters and archive storage checks.</p>
+      </description>
+    </release>
     <release version="0.1.0" type="development" date="2026-12-07"/>
   </releases>
 </component>

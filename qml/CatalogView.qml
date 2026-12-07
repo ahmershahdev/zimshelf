@@ -40,6 +40,7 @@ ColumnLayout {
             Layout.minimumWidth: 0
             Layout.preferredHeight: 44
             placeholderText: qsTr("Search the Kiwix catalogue")
+            maximumLength: 300
             Accessible.name: placeholderText
             onAccepted: view.search()
         }

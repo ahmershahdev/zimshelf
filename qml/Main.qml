@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Dialogs
 import QtQuick.Layouts
+import QtQuick.Window
 import QtWebEngine
 import org.kde.kirigami as Kirigami
 
@@ -53,7 +54,7 @@ Controls.ApplicationWindow {
     height: 780
     minimumWidth: 320
     minimumHeight: 400
-    visible: true
+    visibility: Window.Maximized
     color: "#f7f8fc"
     font.family: "sans-serif"
     palette.window: color
@@ -318,7 +319,7 @@ Controls.ApplicationWindow {
     }
 
     Timer {
-        interval: 500
+        interval: window.active ? 500 : 2500
         repeat: true
         running: window.visible && !!window.reader && window.reader.visible
                  && !window.reader.loading && !window.restoringPosition
@@ -559,19 +560,13 @@ Controls.ApplicationWindow {
                 anchors.rightMargin: anchors.leftMargin
                 spacing: window.compact ? 6 : 12
 
-                Rectangle {
+                Image {
                     Layout.preferredWidth: window.compact ? 28 : 36
                     Layout.preferredHeight: width
-                    radius: 9
-                    color: window.palette.button
-
-                    ShelfLabel {
-                        anchors.centerIn: parent
-                        text: "Z"
-                        color: window.accent
-                        font.pixelSize: window.compact ? 16 : 21
-                        font.weight: Font.Bold
-                    }
+                    source: "qrc:/assets/zimshelf-logo.png"
+                    sourceSize.width: 72
+                    sourceSize.height: 72
+                    fillMode: Image.PreserveAspectFit
                 }
 
                 ShelfLabel {

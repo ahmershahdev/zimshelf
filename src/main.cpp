@@ -40,7 +40,7 @@ int main(int argc, char *argv[])
     QGuiApplication app(argc, argv);
     QCoreApplication::setApplicationName(QStringLiteral("ZimShelf"));
     QCoreApplication::setOrganizationName(QStringLiteral("ZimShelf"));
-    QCoreApplication::setApplicationVersion(QStringLiteral("0.1.0"));
+    QCoreApplication::setApplicationVersion(QStringLiteral(ZIMSHELF_VERSION));
 #ifdef ZIMSHELF_DESKTOP_ID
     QGuiApplication::setDesktopFileName(QStringLiteral(ZIMSHELF_DESKTOP_ID));
 #endif

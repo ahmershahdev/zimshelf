@@ -138,10 +138,14 @@ Catalog::Catalog(const QUrl &feed)
 
 void Catalog::search(const QString &query)
 {
+    const auto term = query.trimmed().left(300);
+    if (m_feedReply && m_offset == 0 && m_query == term) {
+        return;
+    }
     if (auto *previous = std::exchange(m_feedReply, nullptr)) {
         previous->abort();
     }
-    m_query = query.trimmed();
+    m_query = term;
     m_offset = 0;
     m_hasMore = false;
     m_entries.clear();
