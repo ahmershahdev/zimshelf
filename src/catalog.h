@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QFile>
+#include <QLockFile>
 #include <QNetworkAccessManager>
-#include <QTemporaryFile>
 #include <QVariantList>
 
 #include <memory>
@@ -21,6 +22,7 @@ class Catalog final : public QObject
     Q_PROPERTY(QString downloadError READ downloadError NOTIFY downloadChanged)
     Q_PROPERTY(double progress READ progress NOTIFY downloadChanged)
     Q_PROPERTY(QUrl savedArchive READ savedArchive NOTIFY downloadChanged)
+    Q_PROPERTY(QVariantList pausedDownloads READ pausedDownloads NOTIFY pausedDownloadsChanged)
 
 public:
     explicit Catalog(const QUrl &feed = QUrl(QStringLiteral("https://opds.library.kiwix.org/catalog/v2/entries")));
@@ -34,19 +36,24 @@ public:
     QString downloadError() const { return m_downloadError; }
     double progress() const;
     QUrl savedArchive() const { return m_savedArchive; }
+    QVariantList pausedDownloads() const { return m_pausedDownloads; }
 
     Q_INVOKABLE void search(const QString &query);
     Q_INVOKABLE void loadMore();
     Q_INVOKABLE void download(const QUrl &url);
     Q_INVOKABLE void cancelDownload();
+    Q_INVOKABLE void discardDownload(const QUrl &url);
 
 signals:
     void catalogChanged();
     void downloadChanged();
+    void pausedDownloadsChanged();
     void archiveSaved(const QUrl &source, const QString &title);
 
 private:
     void fetchPage();
+    void reloadPausedDownloads();
+    bool acceptDownloadResponse();
     void readDownload();
     void finishDownload();
 
@@ -59,12 +66,20 @@ private:
     QString m_catalogError;
     int m_offset = 0;
     bool m_hasMore = false;
-    std::unique_ptr<QTemporaryFile> m_file;
+    QVariantList m_pausedDownloads;
+    std::unique_ptr<QLockFile> m_downloadLock;
+    QFile m_file;
+    QUrl m_downloadUrl;
     QString m_destination;
     QString m_downloadTitle;
     QString m_downloadError;
     qint64 m_expectedSize = 0;
     qint64 m_received = 0;
+    qint64 m_resumeOffset = 0;
+    qint64 m_responseEnd = -1;
+    QByteArray m_validator;
+    bool m_responseAccepted = false;
+    bool m_discardPartial = false;
     bool m_cancelled = false;
     QUrl m_savedArchive;
     QNetworkAccessManager m_network;

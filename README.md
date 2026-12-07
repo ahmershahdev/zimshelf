@@ -22,7 +22,7 @@ Removing an archive from the library removes its shortcut and leaves its ZIM fil
 
 ## Download an archive
 
-Open **Library → Catalogue** to browse or search the Kiwix catalogue. Each result shows its download size when Kiwix provides one. Select **Download** and wait for it to finish, then open the archive from the download status or the **Archives** tab. You can cancel an in-progress download and start it again later.
+Open **Library → Catalogue** to browse or search the Kiwix catalogue. Each result shows its download size when Kiwix provides one. Select **Download**, then open the finished archive from the download status or the **Archives** tab. Choose **Pause** to stop a transfer. **Unfinished downloads** lets you resume later, even after restarting ZimShelf, when the server supports downloads by byte range and supplies a reliable file validator.
 
 Downloads are stored in the `archives` folder under ZimShelf's application data directory. The **Archives** tab shows each file's location. Catalogue searches and downloads require an internet connection. You can read the downloaded ZIM offline.
 

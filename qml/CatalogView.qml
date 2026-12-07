@@ -89,7 +89,7 @@ ColumnLayout {
 
         ShelfButton {
             visible: view.catalog.downloading
-            text: qsTr("Cancel")
+            text: qsTr("Pause")
             onClicked: view.catalog.cancelDownload()
         }
 
@@ -111,6 +111,49 @@ ColumnLayout {
         clip: true
         spacing: 8
         Controls.ScrollBar.vertical: ShelfScrollBar { x: results.width - width }
+
+        header: ColumnLayout {
+            width: results.width - (results.contentHeight > results.height ? 18 : 0)
+            spacing: 8
+
+            Text {
+                visible: view.catalog.pausedDownloads.length > 0
+                text: qsTr("Unfinished downloads")
+                color: view.palette.windowText
+                font.weight: Font.DemiBold
+            }
+
+            Repeater {
+                model: view.catalog.pausedDownloads
+
+                delegate: RowLayout {
+                    id: unfinished
+                    required property var modelData
+                    Layout.fillWidth: true
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: qsTr("%1 · %2 saved").arg(unfinished.modelData.title).arg(unfinished.modelData.progressLabel)
+                        textFormat: Text.PlainText
+                        color: view.palette.windowText
+                        elide: Text.ElideRight
+                    }
+
+                    ShelfButton {
+                        text: qsTr("Resume")
+                        enabled: !view.catalog.downloading
+                        onClicked: view.catalog.download(unfinished.modelData.url)
+                    }
+
+                    ShelfButton {
+                        text: qsTr("Discard")
+                        Accessible.name: qsTr("Discard unfinished download of %1").arg(unfinished.modelData.title)
+                        onClicked: view.catalog.discardDownload(unfinished.modelData.url)
+                    }
+                }
+            }
+        }
 
         delegate: Rectangle {
             id: card

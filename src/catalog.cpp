@@ -2,10 +2,14 @@
 #include "catalog.h"
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
 #include <QLocale>
 #include <QNetworkReply>
+#include <QRegularExpression>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QUrlQuery>
 #include <QXmlStreamReader>
@@ -35,6 +39,40 @@ bool isZim(const QString &path)
     } catch (const std::exception &) {
         return false;
     }
+}
+
+QString downloadId(const QUrl &url)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(url.toEncoded(), QCryptographicHash::Sha256).toHex());
+}
+
+QString transferKey(const QUrl &url)
+{
+    return QStringLiteral("downloads/") + downloadId(url);
+}
+
+QString archiveFolder()
+{
+    const auto data = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    return data.isEmpty() ? QString() : QDir(data).filePath(QStringLiteral("archives"));
+}
+
+QString partialPath(const QUrl &url)
+{
+    return QDir(archiveFolder()).filePath(QStringLiteral(".download-%1.part").arg(downloadId(url)));
+}
+
+QByteArray responseValidator(const QNetworkReply &reply)
+{
+    const auto etag = reply.rawHeader("ETag").trimmed();
+    if (etag.size() >= 2 && etag.startsWith('"') && etag.endsWith('"')) {
+        return etag;
+    }
+
+    const auto lastModified = reply.header(QNetworkRequest::LastModifiedHeader).toDateTime();
+    const auto date = QDateTime::fromString(QString::fromLatin1(reply.rawHeader("Date")), Qt::RFC2822Date);
+    return lastModified.isValid() && date.isValid() && lastModified.secsTo(date) >= 60
+        ? reply.rawHeader("Last-Modified").trimmed() : QByteArray();
 }
 
 QNetworkRequest requestFor(const QUrl &url)
@@ -93,6 +131,7 @@ QVariantMap readEntry(QXmlStreamReader &xml, const QUrl &feed)
 Catalog::Catalog(const QUrl &feed)
     : m_feed(feed)
 {
+    reloadPausedDownloads();
 }
 
 void Catalog::search(const QString &query)
@@ -197,6 +236,29 @@ void Catalog::fetchPage()
     emit catalogChanged();
 }
 
+void Catalog::reloadPausedDownloads()
+{
+    QVariantList downloads;
+    QSettings settings;
+    settings.beginGroup(QStringLiteral("downloads"));
+    for (const auto &key : settings.childKeys()) {
+        auto entry = settings.value(key).toMap();
+        const auto url = entry.value(QStringLiteral("url")).toUrl();
+        if (!isHttps(url) || downloadId(url) != key || url == m_downloadUrl) {
+            continue;
+        }
+        const auto size = QFileInfo(partialPath(url)).size();
+        if (size > 0 && !entry.value(QStringLiteral("validator")).toByteArray().isEmpty()) {
+            entry.insert(QStringLiteral("progressLabel"), QLocale().formattedDataSize(size));
+            downloads.append(entry);
+        }
+    }
+    if (m_pausedDownloads != downloads) {
+        m_pausedDownloads = downloads;
+        emit pausedDownloadsChanged();
+    }
+}
+
 double Catalog::progress() const
 {
     return m_expectedSize > 0 ? std::min(1.0, double(m_received) / double(m_expectedSize)) : -1.0;
@@ -207,16 +269,19 @@ void Catalog::download(const QUrl &url)
     if (downloading()) {
         return;
     }
-    const auto selected = std::find_if(m_entries.cbegin(), m_entries.cend(), [&url](const QVariant &entry) {
+    const auto matchesUrl = [&url](const QVariant &entry) {
         return entry.toMap().value(QStringLiteral("url")).toUrl() == url;
-    });
+    };
+    const auto selected = std::find_if(m_entries.cbegin(), m_entries.cend(), matchesUrl);
+    const auto paused = std::find_if(m_pausedDownloads.cbegin(), m_pausedDownloads.cend(), matchesUrl);
     const auto fileName = url.fileName();
-    if (selected == m_entries.cend() || !isHttps(url) || fileName.contains(QLatin1Char('/'))
+    if ((selected == m_entries.cend() && paused == m_pausedDownloads.cend())
+        || !isHttps(url) || fileName.contains(QLatin1Char('/'))
         || fileName.contains(QLatin1Char('\\')) || !fileName.endsWith(QLatin1String(".zim"), Qt::CaseInsensitive)) {
         return;
     }
 
-    const auto entry = selected->toMap();
+    const auto entry = (selected != m_entries.cend() ? selected : paused)->toMap();
     m_savedArchive.clear();
     m_downloadError.clear();
     m_downloadTitle = entry.value(QStringLiteral("title")).toString();
@@ -224,10 +289,9 @@ void Catalog::download(const QUrl &url)
     m_received = 0;
     m_expectedSize = entry.value(QStringLiteral("size")).toLongLong();
 
-    const auto dataLocation = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
-    const QDir folder(QDir(dataLocation).filePath(QStringLiteral("archives")));
-    m_destination = folder.filePath(fileName);
-    if (dataLocation.isEmpty() || !QDir().mkpath(folder.path())) {
+    const auto folder = archiveFolder();
+    m_destination = QDir(folder).filePath(fileName);
+    if (folder.isEmpty() || !QDir().mkpath(folder)) {
         m_downloadError = tr("Could not create the archive download folder.");
     } else if (QFileInfo::exists(m_destination)) {
         const QFileInfo existing(m_destination);
@@ -238,18 +302,127 @@ void Catalog::download(const QUrl &url)
             m_downloadError = tr("A different file already exists at %1.").arg(m_destination);
         }
     } else {
-        m_file = std::make_unique<QTemporaryFile>(folder.filePath(QStringLiteral(".download-XXXXXX")));
-        if (m_file->open()) {
-            m_downloadReply = m_network.get(requestFor(url));
+        const auto part = partialPath(url);
+        m_downloadLock = std::make_unique<QLockFile>(part + QStringLiteral(".lock"));
+        m_downloadLock->setStaleLockTime(0);
+        if (!m_downloadLock->tryLock()) {
+            m_downloadError = tr("This archive is being downloaded in another ZimShelf window.");
+            m_downloadLock.reset();
+            emit downloadChanged();
+            return;
+        }
+
+        m_file.setFileName(part);
+        if (m_file.open(QIODevice::ReadWrite)) {
+            QSettings settings;
+            const auto saved = settings.value(transferKey(url)).toMap();
+            const auto savedSize = saved.value(QStringLiteral("size")).toLongLong();
+            m_validator = saved.value(QStringLiteral("validator")).toByteArray();
+            const auto offset = m_file.size();
+            m_resumeOffset = !m_validator.isEmpty() && offset > 0 && (savedSize == 0 || offset < savedSize)
+                && (m_expectedSize == 0 || savedSize == 0 || m_expectedSize == savedSize) ? offset : 0;
+            if (m_resumeOffset > 0 && m_expectedSize == 0) {
+                m_expectedSize = savedSize;
+            }
+            m_received = m_resumeOffset;
+            m_responseEnd = -1;
+            m_responseAccepted = false;
+            m_discardPartial = false;
+            m_downloadUrl = url;
+            auto request = requestFor(url);
+            request.setRawHeader("Accept-Encoding", "identity");
+            if (m_resumeOffset > 0) {
+                request.setRawHeader("Range", "bytes=" + QByteArray::number(m_resumeOffset) + '-');
+                request.setRawHeader("If-Range", m_validator);
+            }
+            m_downloadReply = m_network.get(request);
             m_downloadReply->setReadBufferSize(256 * 1024);
             connect(m_downloadReply, &QIODevice::readyRead, this, &Catalog::readDownload);
             connect(m_downloadReply, &QNetworkReply::finished, this, &Catalog::finishDownload);
+            reloadPausedDownloads();
         } else {
-            m_downloadError = tr("Could not create the download file. %1").arg(m_file->errorString());
-            m_file.reset();
+            m_downloadError = tr("Could not open the download file. %1").arg(m_file.errorString());
+            m_downloadLock.reset();
         }
     }
     emit downloadChanged();
+}
+
+void Catalog::discardDownload(const QUrl &url)
+{
+    if (std::none_of(m_pausedDownloads.cbegin(), m_pausedDownloads.cend(), [&url](const QVariant &entry) {
+        return entry.toMap().value(QStringLiteral("url")).toUrl() == url;
+    })) {
+        return;
+    }
+
+    const auto part = partialPath(url);
+    QLockFile lock(part + QStringLiteral(".lock"));
+    if (!lock.tryLock() || (QFileInfo::exists(part) && !QFile::remove(part))) {
+        m_downloadError = tr("Could not remove the unfinished download.");
+        emit downloadChanged();
+        return;
+    }
+    QSettings settings;
+    settings.remove(transferKey(url));
+    reloadPausedDownloads();
+}
+
+bool Catalog::acceptDownloadResponse()
+{
+    const auto &reply = *m_downloadReply;
+    const auto status = reply.attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    const auto length = reply.header(QNetworkRequest::ContentLengthHeader).toLongLong();
+    const auto encoding = reply.rawHeader("Content-Encoding").trimmed().toLower();
+    if ((!encoding.isEmpty() && encoding != "identity") || (status != 200 && status != 206)) {
+        return false;
+    }
+
+    QSettings settings;
+    if (status == 206) {
+        static const QRegularExpression range(QStringLiteral(R"(^bytes (\d+)-(\d+)/(\d+)$)"));
+        const auto parts = range.match(QString::fromLatin1(reply.rawHeader("Content-Range")).trimmed());
+        bool startOk = false;
+        bool endOk = false;
+        bool totalOk = false;
+        const auto start = parts.captured(1).toLongLong(&startOk);
+        const auto end = parts.captured(2).toLongLong(&endOk);
+        const auto total = parts.captured(3).toLongLong(&totalOk);
+        const auto echoed = reply.rawHeader(m_validator.startsWith('"') ? "ETag" : "Last-Modified").trimmed();
+        if (m_resumeOffset <= 0 || !startOk || !endOk || !totalOk || start != m_resumeOffset
+            || start > end || end >= total || (m_expectedSize > 0 && total != m_expectedSize)
+            || (length > 0 && end - start + 1 != length) || (!echoed.isEmpty() && echoed != m_validator)
+            || !m_file.seek(start)) {
+            m_discardPartial = true;
+            return false;
+        }
+        m_expectedSize = total;
+        m_responseEnd = end + 1;
+    } else {
+        if ((m_resumeOffset == 0 && m_expectedSize > 0 && length > 0 && length != m_expectedSize)
+            || !m_file.resize(0) || !m_file.seek(0)) {
+            return false;
+        }
+        m_received = 0;
+        if (m_resumeOffset > 0 || m_expectedSize <= 0) {
+            m_expectedSize = length;
+        }
+        m_responseEnd = length > 0 ? length : -1;
+        m_validator = responseValidator(reply);
+    }
+
+    const auto key = transferKey(m_downloadUrl);
+    if (m_validator.isEmpty()) {
+        settings.remove(key);
+    } else {
+        settings.setValue(key, QVariantMap{{QStringLiteral("url"), m_downloadUrl},
+                                          {QStringLiteral("title"), m_downloadTitle},
+                                          {QStringLiteral("size"), m_expectedSize},
+                                          {QStringLiteral("validator"), m_validator}});
+    }
+    settings.sync();
+    m_responseAccepted = true;
+    return true;
 }
 
 void Catalog::cancelDownload()
@@ -265,16 +438,18 @@ void Catalog::readDownload()
     if (m_cancelled || !m_downloadError.isEmpty()) {
         return;
     }
-    if (m_expectedSize <= 0) {
-        m_expectedSize = m_downloadReply->header(QNetworkRequest::ContentLengthHeader).toLongLong();
-    }
-    const auto data = m_downloadReply->readAll();
-    if (m_file->write(data) != data.size()) {
-        m_downloadError = tr("Could not write the archive. %1").arg(m_file->errorString());
+    if (!m_responseAccepted && !acceptDownloadResponse()) {
+        m_downloadError = tr("The server returned an invalid archive download response.");
     } else {
-        m_received += data.size();
-        if (m_expectedSize > 0 && m_received > m_expectedSize) {
+        const auto data = m_downloadReply->readAll();
+        if ((m_responseEnd > 0 && data.size() > m_responseEnd - m_received)
+            || (m_expectedSize > 0 && data.size() > m_expectedSize - m_received)) {
+            m_discardPartial = true;
             m_downloadError = tr("The download exceeded the advertised archive size.");
+        } else if (m_file.write(data) != data.size()) {
+            m_downloadError = tr("Could not write the archive. %1").arg(m_file.errorString());
+        } else {
+            m_received += data.size();
         }
     }
     if (!m_downloadError.isEmpty() && !m_downloadReply->isFinished()) {
@@ -293,25 +468,36 @@ void Catalog::finishDownload()
     reply->deleteLater();
     m_downloadReply = nullptr;
     if (m_cancelled) {
-        m_downloadError = tr("Download cancelled.");
+        m_downloadError = m_validator.isEmpty() || m_file.size() == 0
+            ? tr("Download stopped. Start it again from the catalogue.") : tr("Download paused.");
     } else if (m_downloadError.isEmpty()) {
         if (reply->error() != QNetworkReply::NoError) {
             m_downloadError = tr("Could not download the archive. %1").arg(reply->errorString());
-        } else if ((m_expectedSize > 0 && m_received != m_expectedSize) || !m_file->flush()) {
+        } else if (!m_responseAccepted || (m_expectedSize > 0 && m_received != m_expectedSize) || !m_file.flush()) {
             m_downloadError = tr("The archive download was incomplete.");
         } else {
-            m_file->close();
-            if (!isZim(m_file->fileName())) {
+            m_file.close();
+            if (!isZim(m_file.fileName())) {
+                m_discardPartial = true;
                 m_downloadError = tr("The downloaded file could not be opened as a ZIM archive.");
-            } else if (!m_file->rename(m_destination)) {
-                m_downloadError = tr("Could not save the archive. %1").arg(m_file->errorString());
+            } else if (!m_file.rename(m_destination)) {
+                m_downloadError = tr("Could not save the archive. %1").arg(m_file.errorString());
             } else {
-                m_file->setAutoRemove(false);
                 m_savedArchive = QUrl::fromLocalFile(m_destination);
             }
         }
     }
-    m_file.reset();
+    m_file.close();
+    if (!m_savedArchive.isEmpty() || m_discardPartial || m_validator.isEmpty() || m_file.size() == 0) {
+        if (m_savedArchive.isEmpty()) {
+            m_file.remove();
+        }
+        QSettings settings;
+        settings.remove(transferKey(m_downloadUrl));
+    }
+    m_downloadLock.reset();
+    m_downloadUrl.clear();
+    reloadPausedDownloads();
     if (!m_savedArchive.isEmpty()) {
         emit archiveSaved(m_savedArchive, m_downloadTitle);
     }
