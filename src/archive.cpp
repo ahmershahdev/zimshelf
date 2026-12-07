@@ -88,7 +88,6 @@ bool ArchiveReader::open(const QUrl &source)
         try {
             title = QString::fromStdString(candidate->getMetadata("Title")).trimmed();
         } catch (const std::exception &) {
-            // Some archives omit descriptive metadata.
         }
 
         m_hasFullText = candidate->hasFulltextIndex();
@@ -220,7 +219,6 @@ void ArchiveReader::startSearch(const QString &query, const QVariantList &archiv
                 });
                 ++searched;
             } catch (const std::exception &) {
-                // An archive can have moved or become unreadable since it was added.
             }
         }
         if (searched == 0 && !cancelled->load(std::memory_order_relaxed)) {
