@@ -32,6 +32,7 @@ Controls.ApplicationWindow {
     property string resumeUrl: ""
     property real resumeOffset: 0
     property bool restoringPosition: false
+    property bool samplingPosition: false
     readonly property color ink: "#20273a"
     readonly property color muted: "#57647b"
     readonly property color accent: "#5141ad"
@@ -127,15 +128,30 @@ Controls.ApplicationWindow {
     }
 
     function trackReadingPosition() {
-        if (reader.loading || restoringPosition || readingArticle.length === 0)
+        if (reader.loading || restoringPosition || samplingPosition || readingArticle.length === 0)
             return
         const current = archive.articleReference(reader.url)
         if (current.split("#")[0] !== readingArticle.split("#")[0])
             return
-        readingArticle = current
-        const scrollable = Math.max(1, reader.contentsSize.height - reader.height)
-        readingOffset = Math.max(0, Math.min(1, reader.scrollPosition.y / scrollable))
-        readingTimer.restart()
+
+        const source = readingSource.toString()
+        samplingPosition = true
+        reader.runJavaScript(`(() => {
+            const page = document.scrollingElement;
+            if (!page) return null;
+            const range = page.scrollHeight - page.clientHeight;
+            return range > 0 ? Math.max(0, Math.min(1, page.scrollTop / range)) : 0;
+        })()`, WebEngineScript.ApplicationWorld, function (position) {
+            window.samplingPosition = false
+            if (typeof position !== "number" || reader.loading || window.restoringPosition
+                    || window.readingSource.toString() !== source || window.archive.articleReference(reader.url) !== current)
+                return
+            if (window.readingArticle !== current || Math.abs(window.readingOffset - position) > 0.001) {
+                window.readingArticle = current
+                window.readingOffset = position
+                readingTimer.restart()
+            }
+        })
     }
 
     function startReading(url) {
@@ -196,8 +212,10 @@ Controls.ApplicationWindow {
     }
 
     Component.onCompleted: {
-        if (hasArchive)
+        if (hasArchive) {
+            resetReaderHistory = true
             openArchivePage()
+        }
     }
     onClosing: saveReadingPosition()
 
@@ -211,6 +229,14 @@ Controls.ApplicationWindow {
         id: readingRestore
         interval: 220
         onTriggered: window.restoreReadingPosition()
+    }
+
+    Timer {
+        interval: 500
+        repeat: true
+        running: window.visible && reader.visible && !reader.loading && !window.restoringPosition
+                 && window.readingArticle.length > 0
+        onTriggered: window.trackReadingPosition()
     }
 
     function submitSearch() {
@@ -727,14 +753,13 @@ Controls.ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     backgroundColor: window.shelf.darkReader ? "#171b27" : "#fffefc"
-                    url: window.hasArchive ? window.archive.home : "about:blank"
+                    url: "about:blank"
                     settings.javascriptEnabled: false
                     settings.localContentCanAccessRemoteUrls: false
                     settings.localContentCanAccessFileUrls: false
                     settings.javascriptCanOpenWindows: false
                     settings.errorPageEnabled: false
                     settings.focusOnNavigationEnabled: false
-                    onScrollPositionChanged: window.trackReadingPosition()
                     onUrlChanged: window.trackReadingPosition()
                     onContentsSizeChanged: if (window.restoringPosition) readingRestore.restart()
                     onWidthChanged: if (window.restoringPosition) readingRestore.restart()
