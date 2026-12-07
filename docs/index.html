@@ -19,54 +19,82 @@
   <title>ZimShelf · Offline ZIM reader for Linux</title>
 </head>
 <body>
-  <header class="wrap top">
-    <a class="brand" href="./">
-      <img width="36" height="36" alt="" src="https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/assets/zimshelf-logo.png">
-      ZimShelf
-    </a>
-    <nav aria-label="Project">
-      <a href="https://github.com/ahmershahdev/zimshelf/wiki">Guide</a>
-      <a href="https://github.com/ahmershahdev/zimshelf">Source</a>
-    </nav>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap top">
+      <a class="brand" href="./" aria-label="ZimShelf home">
+        <img width="32" height="32" alt="" src="https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/assets/zimshelf-logo.png">
+        ZimShelf
+      </a>
+      <nav aria-label="Project">
+        <a href="#features">Features</a>
+        <a href="https://github.com/ahmershahdev/zimshelf/wiki">Guide</a>
+        <a href="http://ahmershah.dev/projects/zimshelf">Project details</a>
+      </nav>
+    </div>
   </header>
 
-  <main class="wrap" itemscope itemtype="https://schema.org/SoftwareApplication">
+  <main id="main" itemscope itemtype="https://schema.org/SoftwareApplication">
     <meta itemprop="name" content="ZimShelf">
     <meta itemprop="operatingSystem" content="Linux">
     <meta itemprop="applicationCategory" content="UtilitiesApplication">
-    <section class="intro" aria-labelledby="overview">
-      <h1 id="overview">An offline reader for ZIM archives</h1>
-      <p itemprop="description">Read a saved encyclopedia or field guide, search your whole library, and keep the passages you want to revisit. ZimShelf runs on Linux and stores your reading data locally.</p>
-      <div class="actions">
-        <a class="primary" itemprop="downloadUrl" href="https://github.com/ahmershahdev/zimshelf/releases">Download ZimShelf</a>
-        <a href="https://github.com/ahmershahdev/zimshelf#build-from-source">Build from source</a>
+    <section class="hero" aria-labelledby="overview">
+      <div class="wrap">
+        <div class="intro">
+          <p class="section-label">Open-source Linux desktop app</p>
+          <h1 id="overview">Read your ZIM archives offline.</h1>
+          <p class="lead" itemprop="description">Keep your encyclopedias, field guides, and reference collections in one library. Find an article across archives, pick up where you left off, and save the passages you want to revisit.</p>
+          <div class="actions">
+            <a class="button button-primary" itemprop="downloadUrl" href="https://github.com/ahmershahdev/zimshelf/releases">Download ZimShelf <span aria-hidden="true">↓</span></a>
+            <a class="button button-secondary" href="https://github.com/ahmershahdev/zimshelf/wiki">Read the guide <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="availability">Debian 13 package available. Source and a Flatpak manifest are on GitHub.</p>
+        </div>
+        <figure class="reader-preview">
+          <div class="preview-frame">
+            <img width="1280" height="800" fetchpriority="high" src="images/reader.png" alt="ZimShelf showing the Field atlas alongside the archive search panel and reading controls">
+          </div>
+          <figcaption>The Field atlas sample in ZimShelf.</figcaption>
+        </figure>
       </div>
     </section>
 
-    <figure>
-      <img width="1280" height="800" src="images/reader.png" alt="The ZimShelf reader showing the Field atlas contents and a search panel">
-      <figcaption>The Field atlas sample in the desktop reader.</figcaption>
-    </figure>
+    <section class="wrap feature-section" id="features" aria-labelledby="features-title">
+      <h2 id="features-title">From archive to reference library</h2>
+      <div class="feature-grid">
+        <article>
+          <h3>Keep what you read</h3>
+          <p>Bookmark a reading position, highlight a passage, or build a collection of articles and notes. Your reading data stays on your device.</p>
+        </article>
+        <article>
+          <h3>Search across archives</h3>
+          <p>Look up an article in one archive or across your library. Filter by archive or language to narrow the results.</p>
+        </article>
+        <article>
+          <h3>Manage offline files</h3>
+          <p>Browse the Kiwix catalogue, resume compatible downloads, and check for missing or invalid archives in Storage.</p>
+        </article>
+      </div>
+    </section>
 
-    <section class="features" aria-label="Features">
-      <article>
-        <h2>Keep what you read</h2>
-        <p>Bookmark a reading position, highlight a passage or add articles from several archives to a collection with notes.</p>
-      </article>
-      <article>
-        <h2>Search your library</h2>
-        <p>Search the open archive or look across the library. Narrow the results by archive and language.</p>
-      </article>
-      <article>
-        <h2>Manage offline files</h2>
-        <p>Browse the Kiwix catalogue, resume compatible downloads, and check which archive files need attention.</p>
-      </article>
+    <section class="wrap project-section" aria-labelledby="project-title">
+      <div>
+        <h2 id="project-title">About ZimShelf</h2>
+        <p>Built with Qt, Kirigami, and libzim. GitHub hosts the source, build instructions, and release history.</p>
+      </div>
+      <div class="actions">
+        <a class="button button-outline" href="http://ahmershah.dev/projects/zimshelf">Project details <span aria-hidden="true">↗</span></a>
+        <a href="https://github.com/ahmershahdev/zimshelf">Source on GitHub</a>
+      </div>
     </section>
   </main>
 
-  <footer class="wrap">
-    <p>Independent of Kiwix. Licensed GPL-3.0-or-later.</p>
-    <a href="https://github.com/ahmershahdev/zimshelf/security">Security</a>
+  <footer class="wrap site-footer">
+    <p>ZimShelf · GPL-3.0-or-later · Independent of Kiwix</p>
+    <nav aria-label="Project resources">
+      <a href="https://github.com/ahmershahdev/zimshelf/releases">Releases</a>
+      <a href="https://github.com/ahmershahdev/zimshelf/security">Security</a>
+    </nav>
   </footer>
 </body>
 </html>
