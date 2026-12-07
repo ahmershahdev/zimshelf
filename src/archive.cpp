@@ -50,6 +50,10 @@ ArchiveReader::ArchiveReader()
     if (style.open(QIODevice::ReadOnly)) {
         m_articleStyle = "<style>" + style.readAll() + "</style>";
     }
+    QFile script(QStringLiteral(":/assets/reader.js"));
+    if (script.open(QIODevice::ReadOnly)) {
+        m_readerScript = QString::fromUtf8(script.readAll());
+    }
 }
 
 QUrl ArchiveReader::entryUrl(const QString &host, const std::string &path)

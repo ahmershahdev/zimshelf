@@ -26,6 +26,7 @@ class ArchiveReader final : public QWebEngineUrlSchemeHandler
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     Q_PROPERTY(QVariantList results READ results NOTIFY resultsChanged)
     Q_PROPERTY(bool searching READ searching NOTIFY resultsChanged)
+    Q_PROPERTY(QString readerScript READ readerScript CONSTANT)
 
 public:
     ArchiveReader();
@@ -39,6 +40,7 @@ public:
     QVariantList results() const { return m_results; }
     bool searching() const { return m_searching; }
     bool hasFullText() const { return m_hasFullText; }
+    QString readerScript() const { return m_readerScript; }
 
     Q_INVOKABLE bool open(const QUrl &source);
     Q_INVOKABLE void search(const QString &query);
@@ -64,6 +66,7 @@ private:
     QUrl m_source;
     QString m_error;
     QByteArray m_articleStyle;
+    QString m_readerScript;
     QVariantList m_results;
     quint64 m_searchGeneration = 0;
     std::shared_ptr<std::atomic_bool> m_cancelSearch;

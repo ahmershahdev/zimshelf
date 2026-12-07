@@ -20,11 +20,15 @@ Controls.ApplicationWindow {
     property bool librarySearch: false
     property bool showLibrary: !hasArchive && (shelf.archives.length > 0 || shelf.bookmarks.length > 0)
     property string pendingArticle: ""
+    property real pendingOffset: -1
+    property string focusedHighlight: ""
     readonly property string displayedArticle: hasArchive ? archive.articleReference(reader.url) : ""
     readonly property bool pageBookmarked: shelf.bookmarks.some(bookmark =>
         bookmark.source === archive.sourceKey && bookmark.article === displayedArticle)
+    readonly property bool canSaveArticle: displayedArticle.length > 0 && !reader.loading && !articleError
     property string submittedQuery: ""
     property string articleError: ""
+    property string notice: ""
     property bool resetReaderHistory: false
     property url readingSource
     property string readingArticle: ""
@@ -90,6 +94,7 @@ Controls.ApplicationWindow {
     function openArticle(url) {
         saveReadingPosition()
         articleError = ""
+        notice = ""
         showLibrary = false
         reader.url = url
         if (compact)
@@ -97,26 +102,41 @@ Controls.ApplicationWindow {
         reader.forceActiveFocus()
     }
 
-    function openArchive(source, article = "") {
+    function openArchive(source, article = "", offset = -1, highlight = "") {
         saveReadingPosition()
+        focusedHighlight = highlight
         if (source.toString() === archive.sourceKey) {
-            openArchivePage(article)
+            openArchivePage(article, offset)
             return
         }
 
         pendingArticle = article
-        archive.open(source)
+        pendingOffset = offset
+        if (!archive.open(source))
+            focusedHighlight = ""
         pendingArticle = ""
+        pendingOffset = -1
     }
 
-    function openArchivePage(article = "") {
+    function openArchivePage(article = "", offset = -1) {
         const checkpoint = article ? {} : shelf.readingPosition(archive.source)
         const target = archive.articleUrl(article || checkpoint.article || "")
         const validTarget = target.toString().length > 0
-        resumeUrl = !article && validTarget ? target.toString() : ""
-        resumeOffset = Math.max(0, Math.min(1, checkpoint.position || 0))
-        if (validTarget && target.toString() === reader.url.toString() && readingArticle.length > 0) {
+        resumeUrl = validTarget && ((!article && typeof checkpoint.position === "number") || offset >= 0)
+            ? target.toString() : ""
+        resumeOffset = offset >= 0 ? offset : Math.max(0, Math.min(1, checkpoint.position || 0))
+        const currentUrl = reader.url.toString()
+        const sameDocument = target.toString().split("#")[0] === currentUrl.split("#")[0]
+        if (validTarget && readingArticle.length > 0 && (target.toString() === currentUrl || (focusedHighlight && sameDocument))) {
             resumeUrl = ""
+            openArticle(reader.url)
+            if (offset >= 0) {
+                readingOffset = offset
+                restoringPosition = true
+                readingRestore.restart()
+            }
+            applyHighlights()
+            return
         }
         openArticle(validTarget ? target : archive.home)
     }
@@ -158,7 +178,7 @@ Controls.ApplicationWindow {
         readingSource = archive.source
         readingArticle = archive.articleReference(reader.url) || archive.articleReference(url)
         readingOffset = 0
-        restoringPosition = resumeOffset > 0 && resumeUrl.length > 0
+        restoringPosition = resumeUrl.length > 0
             && reader.url.toString().split("#")[0] === resumeUrl.split("#")[0]
         resumeUrl = ""
         if (restoringPosition) {
@@ -179,14 +199,73 @@ Controls.ApplicationWindow {
         const source = readingSource.toString()
         reader.runJavaScript(`(() => {
             const page = document.scrollingElement;
-            if (!page || page.scrollHeight <= page.clientHeight) return false;
+            if (!page) return false;
             page.scrollTop = (page.scrollHeight - page.clientHeight) * ${position};
-            return true;
+            return ${position} === 0 || page.scrollHeight > page.clientHeight;
         })()`, WebEngineScript.ApplicationWorld, function (result) {
             if (result && window.readingSource.toString() === source && window.readingArticle === article) {
                 window.restoringPosition = false
                 readingTimer.restart()
             }
+        })
+    }
+
+    function applyHighlights() {
+        if (!displayedArticle || articleError)
+            return
+        const source = archive.sourceKey
+        const article = displayedArticle.split("#")[0]
+        const focus = focusedHighlight
+        focusedHighlight = ""
+        const marks = shelf.highlights.filter(mark => mark.source === source && mark.article === article)
+        if (!marks.length && !focus) {
+            reader.runJavaScript('globalThis.zimShelf?.showHighlights([], "")', WebEngineScript.ApplicationWorld)
+            return
+        }
+        reader.runJavaScript(`if (typeof zimShelf === "undefined") { ${archive.readerScript} }
+            zimShelf.showHighlights(${JSON.stringify(marks)}, ${JSON.stringify(focus)})`,
+            WebEngineScript.ApplicationWorld, function (found) {
+                if (focus && !found && window.archive.sourceKey === source && window.displayedArticle.split("#")[0] === article)
+                    window.notice = qsTr("This highlight could not be located in the current article.")
+            })
+    }
+
+    function highlightSelection() {
+        if (!canSaveArticle)
+            return
+        const source = archive.sourceKey
+        const article = displayedArticle.split("#")[0]
+        const title = reader.title || archive.title
+        const archiveTitle = archive.title
+        reader.runJavaScript(`if (typeof zimShelf === "undefined") { ${archive.readerScript} }
+            zimShelf.selectionAnchor()`, WebEngineScript.ApplicationWorld, function (anchor) {
+                if (window.archive.sourceKey !== source || window.displayedArticle.split("#")[0] !== article)
+                    return
+                if (!anchor) {
+                    window.notice = qsTr("Select up to 4,000 characters in the article to highlight.")
+                    return
+                }
+                window.notice = ""
+                window.shelf.addHighlight(source, article, title, archiveTitle, anchor)
+                reader.runJavaScript("window.getSelection()?.removeAllRanges()", WebEngineScript.ApplicationWorld)
+            })
+    }
+
+    function toggleBookmark() {
+        const source = archive.sourceKey
+        const article = displayedArticle
+        if (pageBookmarked) {
+            shelf.setBookmark(source, article, "", "", false, 0)
+            return
+        }
+        reader.runJavaScript(`(() => {
+            const page = document.scrollingElement;
+            const range = page ? page.scrollHeight - page.clientHeight : 0;
+            return range > 0 ? page.scrollTop / range : 0;
+        })()`, WebEngineScript.ApplicationWorld, function (position) {
+            if (window.archive.sourceKey === source && window.displayedArticle === article && typeof position === "number")
+                window.shelf.setBookmark(source, article, reader.title || window.archive.title,
+                                         window.archive.title, true, position)
         })
     }
 
@@ -209,6 +288,7 @@ Controls.ApplicationWindow {
     Connections {
         target: window.shelf
         function onReaderPreferencesChanged() { window.applyReaderPreferences() }
+        function onHighlightsChanged() { window.applyHighlights() }
     }
 
     Component.onCompleted: {
@@ -256,7 +336,7 @@ Controls.ApplicationWindow {
                 window.submittedQuery = ""
             }
             window.resetReaderHistory = true
-            window.openArchivePage(window.pendingArticle)
+            window.openArchivePage(window.pendingArticle, window.pendingOffset)
         }
     }
 
@@ -480,7 +560,7 @@ Controls.ApplicationWindow {
             catalog: window.catalog
             shelf: window.shelf
             onImportRequested: filePicker.open()
-            onOpenRequested: (source, article) => window.openArchive(source, article)
+            onOpenRequested: (source, article, offset, highlight) => window.openArchive(source, article, offset, highlight)
             onSearchRequested: window.focusSearch(true)
         }
 
@@ -755,7 +835,7 @@ Controls.ApplicationWindow {
                         anchors.rightMargin: 16
                         anchors.topMargin: 8
                         anchors.bottomMargin: 8
-                        columns: window.width < 540 ? 2 : window.width < 850 ? 4 : 7
+                        columns: window.width < 540 ? 2 : window.width < 920 ? 4 : 7
                         columnSpacing: 7
                         rowSpacing: 7
 
@@ -777,19 +857,28 @@ Controls.ApplicationWindow {
                             text: window.pageBookmarked ? qsTr("Saved") : qsTr("Save page")
                             Accessible.name: window.pageBookmarked ? qsTr("Remove bookmark") : qsTr("Save bookmark")
                             primary: window.pageBookmarked
-                            enabled: window.displayedArticle.length > 0 && !reader.loading && window.articleError.length === 0
-                            onClicked: window.shelf.setBookmark(window.archive.source, window.displayedArticle,
-                                                              reader.title || window.archive.title,
-                                                              window.archive.title, !window.pageBookmarked)
+                            enabled: window.canSaveArticle
+                            onClicked: window.toggleBookmark()
                         }
                         ShelfButton {
                             text: qsTr("Reader settings")
                             onClicked: readerSettings.open()
                         }
                         ShelfButton {
-                            text: qsTr("Add to collection")
-                            enabled: window.displayedArticle.length > 0 && !reader.loading && window.articleError.length === 0
-                            onClicked: collectionPicker.open()
+                            text: qsTr("Save options")
+                            enabled: window.canSaveArticle
+                            onClicked: saveMenu.open()
+                            Controls.Menu {
+                                id: saveMenu
+                                Controls.MenuItem {
+                                    text: qsTr("Highlight selection")
+                                    onTriggered: window.highlightSelection()
+                                }
+                                Controls.MenuItem {
+                                    text: qsTr("Add to collection")
+                                    onTriggered: collectionPicker.open()
+                                }
+                            }
                         }
                         Item {
                             visible: toolbar.columns === 7
@@ -803,6 +892,14 @@ Controls.ApplicationWindow {
                     visible: window.articleError.length > 0
                     type: Kirigami.MessageType.Warning
                     text: window.articleError
+                }
+
+                Kirigami.InlineMessage {
+                    Layout.fillWidth: true
+                    visible: window.notice.length > 0
+                    showCloseButton: true
+                    onVisibleChanged: if (!visible) window.notice = ""
+                    text: window.notice
                 }
 
                 WebEngineView {
@@ -837,6 +934,7 @@ Controls.ApplicationWindow {
                             window.readingArticle = ""
                             window.restoringPosition = false
                             window.articleError = ""
+                            window.notice = ""
                         }
                         if (window.resetReaderHistory && window.archive.owns(load.url)
                                 && (load.status === WebEngineView.LoadSucceededStatus
@@ -847,6 +945,7 @@ Controls.ApplicationWindow {
                         if (load.status === WebEngineView.LoadSucceededStatus && window.archive.owns(load.url)) {
                             window.applyReaderPreferences()
                             window.startReading(load.url)
+                            window.applyHighlights()
                         }
                         if (load.status === WebEngineView.LoadFailedStatus && load.url.toString() === window.resumeUrl) {
                             window.resumeUrl = ""

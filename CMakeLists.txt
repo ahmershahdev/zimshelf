@@ -26,7 +26,7 @@ qt_add_qml_module(zimshelf URI ZimShelf ${qml_import_options}
     QML_FILES qml/Main.qml qml/LibraryView.qml qml/CatalogView.qml qml/CollectionsView.qml
         qml/ShelfButton.qml qml/ShelfScrollBar.qml qml/ShelfArtwork.qml
 )
-qt_add_resources(zimshelf assets PREFIX "/" FILES assets/reader.css assets/zimshelf-logo.png)
+qt_add_resources(zimshelf assets PREFIX "/" FILES assets/reader.css assets/reader.js assets/zimshelf-logo.png)
 
 install(TARGETS zimshelf RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/zimshelf)

@@ -1,4 +1,14 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
+
+::highlight(zimshelf-saved) {
+    background-color: #ded3ff;
+    color: #211640;
+}
+
+::highlight(zimshelf-focused) {
+    background-color: #aa92ff;
+    color: #211640;
+}
 html {
     --reader-paper: #fffefc;
     --reader-ink: #232a3d;

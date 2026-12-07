@@ -47,6 +47,7 @@ ShelfStore::ShelfStore()
     settings.endGroup();
     m_collections = settings.value(QStringLiteral("guideCollections")).toList();
     sync(settings);
+    syncHighlights(settings);
 }
 
 void ShelfStore::updateError(const QSettings &settings)
@@ -248,7 +249,7 @@ void ShelfStore::removeArchive(const QUrl &source)
 }
 
 void ShelfStore::setBookmark(const QUrl &source, const QString &article, const QString &title,
-                             const QString &archiveTitle, bool saved)
+                             const QString &archiveTitle, bool saved, double position)
 {
     if (!source.isLocalFile() || article.isEmpty()) {
         return;
@@ -262,11 +263,68 @@ void ShelfStore::setBookmark(const QUrl &source, const QString &article, const Q
                                            {QStringLiteral("article"), article},
                                            {QStringLiteral("title"), title},
                                            {QStringLiteral("archiveTitle"), archiveTitle},
+                                           {QStringLiteral("position"), std::isfinite(position) ? std::clamp(position, 0.0, 1.0) : 0.0},
                                            {QStringLiteral("updated"), QDateTime::currentMSecsSinceEpoch()}});
     } else {
         settings.remove(key);
     }
     sync(settings);
+}
+
+void ShelfStore::syncHighlights(QSettings &settings)
+{
+    settings.sync();
+    updateError(settings);
+    if (settings.status() != QSettings::NoError) {
+        return;
+    }
+    const auto highlights = records(settings, "highlights");
+    if (m_highlights != highlights) {
+        m_highlights = highlights;
+        emit highlightsChanged();
+    }
+}
+
+void ShelfStore::addHighlight(const QUrl &source, const QString &article, const QString &title,
+                              const QString &archiveTitle, const QVariantMap &anchor)
+{
+    const auto quote = anchor.value(QStringLiteral("quote")).toString();
+    const auto start = anchor.value(QStringLiteral("start"), -1).toInt();
+    if (!source.isLocalFile() || article.isEmpty() || start < 0 || quote.trimmed().isEmpty() || quote.size() > 4000) {
+        return;
+    }
+    const auto url = source.toString(QUrl::FullyEncoded);
+    const auto id = recordKey("highlights", url, article + QChar::Null + QString::number(start)
+                              + QChar::Null + quote).section(QLatin1Char('/'), -1);
+    QSettings settings;
+    settings.setValue(QStringLiteral("highlights/") + id,
+                      QVariantMap{{QStringLiteral("id"), id},
+                                  {QStringLiteral("source"), url},
+                                  {QStringLiteral("article"), article},
+                                  {QStringLiteral("title"), title},
+                                  {QStringLiteral("archiveTitle"), archiveTitle},
+                                  {QStringLiteral("quote"), quote},
+                                  {QStringLiteral("start"), start},
+                                  {QStringLiteral("prefix"), anchor.value(QStringLiteral("prefix")).toString().right(48)},
+                                  {QStringLiteral("suffix"), anchor.value(QStringLiteral("suffix")).toString().left(48)},
+                                  {QStringLiteral("updated"), QDateTime::currentMSecsSinceEpoch()}});
+    syncHighlights(settings);
+}
+
+void ShelfStore::removeHighlight(const QUrl &source, const QString &id)
+{
+    const auto url = source.toString(QUrl::FullyEncoded);
+    const auto match = std::any_of(m_highlights.cbegin(), m_highlights.cend(), [&](const QVariant &entry) {
+        const auto item = entry.toMap();
+        return item.value(QStringLiteral("id")).toString() == id
+            && item.value(QStringLiteral("source")).toString() == url;
+    });
+    if (!match) {
+        return;
+    }
+    QSettings settings;
+    settings.remove(QStringLiteral("highlights/") + id);
+    syncHighlights(settings);
 }
 
 QVariantMap ShelfStore::readingPosition(const QUrl &source) const
