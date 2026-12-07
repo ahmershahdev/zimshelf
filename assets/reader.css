@@ -11,12 +11,32 @@ html {
     background-color: var(--reader-paper);
 }
 
+html[data-zimshelf-dark] {
+    color-scheme: dark;
+    --reader-paper: #171b27;
+    --reader-ink: #e4e7f0;
+    --reader-link: #c5b7ff;
+    --reader-visited: #dbb0eb;
+    --reader-track: #26273a;
+    --reader-thumb: #8782a1;
+}
+
 :where(body) {
     margin: clamp(1.5rem, 5vw, 4rem) auto;
     padding-inline: clamp(1rem, 4vw, 2.75rem);
     max-width: 74ch;
     color: var(--reader-ink);
-    font: 17px/1.62 Georgia, "DejaVu Serif", serif;
+    font: 17px/1.6 Georgia, "DejaVu Serif", serif;
+}
+
+html[data-zimshelf-typography] body {
+    font-size: var(--zimshelf-font-size) !important;
+    line-height: var(--zimshelf-line-spacing) !important;
+}
+
+html[data-zimshelf-dark] body {
+    color: var(--reader-ink);
+    background-color: var(--reader-paper);
 }
 
 :where(h1, h2, h3) {

@@ -148,6 +148,27 @@ Controls.ApplicationWindow {
         })
     }
 
+    function applyReaderPreferences() {
+        if (!archive.owns(reader.url))
+            return
+        const fontSize = shelf.readerFontSize
+        const lineSpacing = shelf.readerLineSpacing
+        const dark = shelf.darkReader
+        reader.runJavaScript(`(() => {
+            const page = document.documentElement;
+            if (!page) return;
+            page.toggleAttribute("data-zimshelf-dark", ${dark});
+            page.toggleAttribute("data-zimshelf-typography", ${fontSize !== 17 || lineSpacing !== 160});
+            page.style.setProperty("--zimshelf-font-size", "${fontSize}px");
+            page.style.setProperty("--zimshelf-line-spacing", "${lineSpacing / 100}");
+        })()`, WebEngineScript.ApplicationWorld)
+    }
+
+    Connections {
+        target: window.shelf
+        function onReaderPreferencesChanged() { window.applyReaderPreferences() }
+    }
+
     Component.onCompleted: {
         if (hasArchive)
             openArchivePage()
@@ -181,6 +202,55 @@ Controls.ApplicationWindow {
         title: qsTr("Open a ZIM archive")
         nameFilters: [qsTr("ZIM archives (*.zim)"), qsTr("All files (*)")]
         onAccepted: window.openArchive(selectedFile)
+    }
+
+    Controls.Dialog {
+        id: readerSettings
+        anchors.centerIn: parent
+        width: Math.min(window.width - 32, 390)
+        modal: true
+        title: qsTr("Reader settings")
+        standardButtons: Controls.Dialog.Close
+
+        contentItem: ColumnLayout {
+            spacing: 14
+
+            RowLayout {
+                Layout.fillWidth: true
+                ShelfLabel { Layout.fillWidth: true; text: qsTr("Text size (px)") }
+                Controls.SpinBox {
+                    from: 14
+                    to: 28
+                    value: window.shelf.readerFontSize
+                    Accessible.name: qsTr("Text size in pixels")
+                    onValueModified: window.shelf.setReaderPreferences(value, window.shelf.readerLineSpacing, window.shelf.darkReader)
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                ShelfLabel { Layout.fillWidth: true; text: qsTr("Line spacing (%)") }
+                Controls.SpinBox {
+                    from: 130
+                    to: 210
+                    stepSize: 10
+                    value: window.shelf.readerLineSpacing
+                    Accessible.name: qsTr("Line spacing percentage")
+                    onValueModified: window.shelf.setReaderPreferences(window.shelf.readerFontSize, value, window.shelf.darkReader)
+                }
+            }
+
+            Controls.Switch {
+                text: qsTr("Dark pages")
+                checked: window.shelf.darkReader
+                onToggled: window.shelf.setReaderPreferences(window.shelf.readerFontSize, window.shelf.readerLineSpacing, checked)
+            }
+
+            ShelfButton {
+                text: qsTr("Restore defaults")
+                onClicked: window.shelf.setReaderPreferences(17, 160, false)
+            }
+        }
     }
 
     Shortcut { sequence: StandardKey.Open; onActivated: filePicker.open() }
@@ -533,7 +603,7 @@ Controls.ApplicationWindow {
                         anchors.rightMargin: 16
                         anchors.topMargin: 8
                         anchors.bottomMargin: 8
-                        columns: window.width < 430 ? 2 : 5
+                        columns: window.width < 540 ? 2 : 6
                         columnSpacing: 7
                         rowSpacing: 7
 
@@ -560,8 +630,12 @@ Controls.ApplicationWindow {
                                                               reader.title || window.archive.title,
                                                               window.archive.title, !window.pageBookmarked)
                         }
+                        ShelfButton {
+                            text: qsTr("Reader settings")
+                            onClicked: readerSettings.open()
+                        }
                         Item {
-                            visible: toolbar.columns === 5
+                            visible: toolbar.columns === 6
                             Layout.fillWidth: true
                         }
                     }
@@ -578,7 +652,7 @@ Controls.ApplicationWindow {
                     id: reader
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    backgroundColor: "#fffefc"
+                    backgroundColor: window.shelf.darkReader ? "#171b27" : "#fffefc"
                     url: window.hasArchive ? window.archive.home : "about:blank"
                     settings.javascriptEnabled: false
                     settings.localContentCanAccessRemoteUrls: false
@@ -610,8 +684,10 @@ Controls.ApplicationWindow {
                             history.clear()
                             window.resetReaderHistory = false
                         }
-                        if (load.status === WebEngineView.LoadSucceededStatus && window.archive.owns(load.url))
+                        if (load.status === WebEngineView.LoadSucceededStatus && window.archive.owns(load.url)) {
+                            window.applyReaderPreferences()
                             window.startReading(load.url)
+                        }
                         if (load.status === WebEngineView.LoadFailedStatus && load.url.toString() === window.resumeUrl) {
                             window.resumeUrl = ""
                             window.openArticle(window.archive.home)

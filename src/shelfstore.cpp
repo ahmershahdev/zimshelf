@@ -39,6 +39,11 @@ QVariantList records(QSettings &settings, const char *group)
 ShelfStore::ShelfStore()
 {
     QSettings settings;
+    settings.beginGroup(QStringLiteral("reader"));
+    m_readerFontSize = std::clamp(settings.value(QStringLiteral("fontSize"), m_readerFontSize).toInt(), 14, 28);
+    m_readerLineSpacing = std::clamp(settings.value(QStringLiteral("lineSpacing"), m_readerLineSpacing).toInt(), 130, 210);
+    m_darkReader = settings.value(QStringLiteral("dark"), m_darkReader).toBool();
+    settings.endGroup();
     sync(settings);
 }
 
@@ -133,4 +138,23 @@ void ShelfStore::saveReadingPosition(const QUrl &source, const QString &article,
     settings.setValue(recordKey("reading", source.toString(QUrl::FullyEncoded)),
                       QVariantMap{{QStringLiteral("article"), article},
                                   {QStringLiteral("position"), std::clamp(position, 0.0, 1.0)}});
+}
+
+void ShelfStore::setReaderPreferences(int fontSize, int lineSpacing, bool dark)
+{
+    fontSize = std::clamp(fontSize, 14, 28);
+    lineSpacing = std::clamp(lineSpacing, 130, 210);
+    if (fontSize == m_readerFontSize && lineSpacing == m_readerLineSpacing && dark == m_darkReader) {
+        return;
+    }
+
+    m_readerFontSize = fontSize;
+    m_readerLineSpacing = lineSpacing;
+    m_darkReader = dark;
+    QSettings settings;
+    settings.beginGroup(QStringLiteral("reader"));
+    settings.setValue(QStringLiteral("fontSize"), fontSize);
+    settings.setValue(QStringLiteral("lineSpacing"), lineSpacing);
+    settings.setValue(QStringLiteral("dark"), dark);
+    emit readerPreferencesChanged();
 }

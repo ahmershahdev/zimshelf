@@ -15,6 +15,9 @@ class ShelfStore final : public QObject
     Q_PROPERTY(QVariantList archives READ archives NOTIFY shelfChanged)
     Q_PROPERTY(QVariantList bookmarks READ bookmarks NOTIFY shelfChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
+    Q_PROPERTY(int readerFontSize READ readerFontSize NOTIFY readerPreferencesChanged)
+    Q_PROPERTY(int readerLineSpacing READ readerLineSpacing NOTIFY readerPreferencesChanged)
+    Q_PROPERTY(bool darkReader READ darkReader NOTIFY readerPreferencesChanged)
 
 public:
     ShelfStore();
@@ -22,6 +25,9 @@ public:
     QVariantList archives() const { return m_archives; }
     QVariantList bookmarks() const { return m_bookmarks; }
     QString error() const { return m_error; }
+    int readerFontSize() const { return m_readerFontSize; }
+    int readerLineSpacing() const { return m_readerLineSpacing; }
+    bool darkReader() const { return m_darkReader; }
 
     void rememberArchive(const QUrl &source, const QString &title);
     Q_INVOKABLE void removeArchive(const QUrl &source);
@@ -29,10 +35,12 @@ public:
                                  const QString &archiveTitle, bool saved);
     Q_INVOKABLE QVariantMap readingPosition(const QUrl &source) const;
     Q_INVOKABLE void saveReadingPosition(const QUrl &source, const QString &article, double position);
+    Q_INVOKABLE void setReaderPreferences(int fontSize, int lineSpacing, bool dark);
 
 signals:
     void shelfChanged();
     void errorChanged();
+    void readerPreferencesChanged();
 
 private:
     void sync(QSettings &settings);
@@ -40,4 +48,7 @@ private:
     QVariantList m_archives;
     QVariantList m_bookmarks;
     QString m_error;
+    int m_readerFontSize = 17;
+    int m_readerLineSpacing = 160;
+    bool m_darkReader = false;
 };

@@ -10,7 +10,7 @@ The live demonstration uses the [Field atlas example](examples/field-atlas), a s
 
 Choose **Open archive** and select a local `.zim` file. ZimShelf opens the archive's start page and keeps article links and assets inside the archive. Search looks through article content when the archive has a full-text index and falls back to titles when it does not. **Ctrl+O** opens an archive and **Ctrl+F** focuses search.
 
-The interface adapts to narrow windows. On narrow screens, use **Search** and **Reader** to switch between views. The app uses a dark theme with amber selection, and article pages use a paper-colored scrollbar track and amber text selection.
+The interface adapts to narrow windows. Use **Search** and **Reader** to switch between views on a narrow screen. **Reader settings** saves your choices for text size, line spacing, and dark pages across launches.
 
 ## Library and bookmarks
 
