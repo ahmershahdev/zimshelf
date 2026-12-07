@@ -1,0 +1,46 @@
+# ZimShelf
+
+> ZimShelf is an independent offline reader for local ZIM archives. It targets KDE Plasma desktop and Plasma Mobile. Kiwix is a source of ZIM content and libraries.
+
+## Current behavior
+
+- Open a local `.zim` file from the file picker or pass a path on the command line.
+- Open the archive's start page and follow internal article links and redirects. Back and Forward navigate the current archive.
+- Search the active archive using its full-text index or title suggestions for an archive without a full-text index. Result lists show up to 60 entries.
+- Archives opened successfully appear in the persistent library. Save an article or section from the reader toolbar, and reopen it from the Bookmarks tab.
+- Removing a library shortcut leaves the original archive and its bookmarks available. Records use the original local archive location.
+- At narrow widths, the reader and search panel share the available space through explicit view switching.
+- Search results and the welcome screen use the custom QML scrollbar. Archive HTML uses CSS scrollbars and text selection. The search field uses Qt selection colors.
+
+Ctrl+O opens the file picker and Ctrl+F focuses archive search. The reader handles archive HTML with scripts and external requests disabled, so features in an archive that depend on them may be unavailable. Catalogue downloads and a Flatpak package are on the roadmap.
+
+## Build
+
+Use Linux with a C++17 compiler, CMake 3.21+, pkg-config, Qt 6.8+ with Quick, Quick Controls, Quick Dialogs, Concurrent and WebEngine Quick, KDE Frameworks 6 Kirigami, libzim 9+, and libkiwix 14+. Install the QML runtime modules as well as the development packages.
+
+```sh
+cmake -S . -B build
+cmake --build build
+./build/zimshelf /path/to/archive.zim
+```
+
+## Source layout
+
+- `CMakeLists.txt` builds the executable and bundles its QML module and reader stylesheet.
+- `src/main.cpp` initializes Qt WebEngine, registers the internal archive URL scheme and request interceptor, and loads the main QML window.
+- `src/archive.h` exposes archive state, open and search actions, and archive URLs to QML. `src/archive.cpp` uses libkiwix for archive metadata and libzim to read entries and search. Each open archive has a unique host. Search runs on a worker thread and discards outdated results when the query or archive changes.
+- `src/shelfstore.cpp` persists archive shortcuts and bookmarks with QSettings. A bookmark combines a local archive file with an article reference independent of the reader's session.
+- `qml/Main.qml` implements the welcome view, responsive search panel, file picker, reader toolbar, and WebEngine view. `qml/LibraryView.qml` displays saved archives and bookmarks. `qml/ShelfButton.qml` and `qml/ShelfScrollBar.qml` style reusable controls. `qml/ShelfArtwork.qml` draws the welcome illustration.
+- `assets/reader.css` adds scrollbar colors, text selection, and base spacing to archive HTML. Archive styles can affect the article layout. `assets/zimshelf-logo.png` supplies the toolbar mark and window icon.
+
+## Verification and contributions
+
+Open a redistributable archive and check embedded content, an internal link, Back and Forward, a known search result, a query with no matches, and replacement of the open archive. Verify title search with an archive without a full-text index. For interface changes, check compact and wide layouts, keyboard focus, and selection. Send vulnerabilities through the private reporting channel documented in the security policy.
+
+- [Repository](https://github.com/ahmershahdev/zimshelf)
+- [Contributing guide](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/CONTRIBUTING.md)
+- [Code of conduct](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/CODE_OF_CONDUCT.md)
+- [Security policy](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/SECURITY.md)
+- [License](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/LICENSE)
+
+ZimShelf source is GPL-3.0-or-later. The license of a ZIM archive's contents is independent of the reader's license.

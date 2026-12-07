@@ -1,0 +1,153 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls as Controls
+import QtQuick.Layouts
+
+Item {
+    id: library
+
+    required property var shelf
+    property bool showingBookmarks: false
+    readonly property bool compact: width < 620
+    readonly property var records: showingBookmarks ? shelf.bookmarks : shelf.archives
+
+    signal importRequested()
+    signal openRequested(string source, string article)
+
+    ColumnLayout {
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.topMargin: library.compact ? 22 : 38
+        anchors.bottomMargin: 16
+        width: Math.min(parent.width - (library.compact ? 32 : 80), 1056)
+        spacing: 18
+
+        Text {
+            Layout.fillWidth: true
+            text: qsTr("Your library")
+            color: library.palette.windowText
+            font.family: "serif"
+            font.pixelSize: library.compact ? 38 : 56
+            textFormat: Text.PlainText
+        }
+
+        RowLayout {
+            spacing: 8
+
+            ShelfButton {
+                text: qsTr("Archives")
+                primary: !library.showingBookmarks
+                Accessible.checkable: true
+                Accessible.checked: !library.showingBookmarks
+                onClicked: library.showingBookmarks = false
+            }
+
+            ShelfButton {
+                text: qsTr("Bookmarks")
+                primary: library.showingBookmarks
+                Accessible.checkable: true
+                Accessible.checked: library.showingBookmarks
+                onClicked: library.showingBookmarks = true
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: 1
+            color: library.palette.mid
+        }
+
+        Text {
+            visible: library.records.length === 0
+            Layout.fillWidth: true
+            text: library.showingBookmarks ? qsTr("No bookmarks yet. Use Save page while reading.")
+                                          : qsTr("Open a ZIM file to add it to your library.")
+            color: library.palette.placeholderText
+            font.pixelSize: 15
+            wrapMode: Text.WordWrap
+        }
+
+        ShelfButton {
+            visible: library.records.length === 0 && !library.showingBookmarks
+            text: qsTr("Choose a ZIM file")
+            primary: true
+            onClicked: library.importRequested()
+        }
+
+        ListView {
+            id: list
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            model: library.records
+            clip: true
+            spacing: 8
+            Controls.ScrollBar.vertical: ShelfScrollBar { x: list.width - width }
+
+            delegate: Rectangle {
+                id: card
+
+                required property var modelData
+                width: Math.max(0, list.width - (list.contentHeight > list.height ? 18 : 0))
+                height: Math.max(74, row.implicitHeight + 24)
+                color: library.palette.base
+                border.color: library.palette.mid
+                radius: 12
+
+                RowLayout {
+                    id: row
+                    anchors.fill: parent
+                    anchors.margins: library.compact ? 9 : 14
+                    spacing: library.compact ? 6 : 12
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        spacing: 4
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: card.modelData.title
+                            textFormat: Text.PlainText
+                            color: library.palette.windowText
+                            font.pixelSize: 16
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: library.showingBookmarks ? card.modelData.archiveTitle : (card.modelData.location || card.modelData.source)
+                            textFormat: Text.PlainText
+                            color: library.palette.placeholderText
+                            font.pixelSize: 13
+                            elide: Text.ElideMiddle
+                        }
+                    }
+
+                    ShelfButton {
+                        text: qsTr("Open")
+                        Accessible.name: qsTr("Open %1").arg(card.modelData.title)
+                        onClicked: library.openRequested(card.modelData.source, card.modelData.article || "")
+                    }
+
+                    ShelfButton {
+                        text: qsTr("Remove")
+                        Accessible.name: library.showingBookmarks
+                                         ? qsTr("Remove bookmark for %1").arg(card.modelData.title)
+                                         : qsTr("Remove %1 from library").arg(card.modelData.title)
+                        onClicked: {
+                            if (library.showingBookmarks)
+                                library.shelf.setBookmark(card.modelData.source, card.modelData.article, "", "", false)
+                            else
+                                library.shelf.removeArchive(card.modelData.source)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

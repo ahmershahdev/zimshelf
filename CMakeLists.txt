@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+cmake_minimum_required(VERSION 3.21)
+project(ZimShelf VERSION 0.1.0 LANGUAGES CXX)
+
+include(GNUInstallDirs)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Concurrent Quick QuickControls2 WebEngineQuick)
+find_package(KF6Kirigami REQUIRED)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(ZIM REQUIRED IMPORTED_TARGET libzim>=9)
+pkg_check_modules(KIWIX REQUIRED IMPORTED_TARGET libkiwix>=14)
+
+qt_standard_project_setup(REQUIRES 6.8)
+qt_add_executable(zimshelf src/main.cpp src/archive.cpp src/archive.h src/shelfstore.cpp src/shelfstore.h)
+target_compile_features(zimshelf PRIVATE cxx_std_17)
+target_link_libraries(zimshelf PRIVATE
+    Qt6::Concurrent Qt6::Quick Qt6::QuickControls2 Qt6::WebEngineQuick
+    PkgConfig::ZIM PkgConfig::KIWIX
+)
+
+# Shared Qt installations load QML plugins from their runtime modules.
+get_target_property(qt_core_type Qt6::Core TYPE)
+if(qt_core_type STREQUAL "SHARED_LIBRARY")
+    set(qml_import_options NO_IMPORT_SCAN)
+endif()
+qt_add_qml_module(zimshelf URI ZimShelf ${qml_import_options}
+    QML_FILES qml/Main.qml qml/LibraryView.qml qml/ShelfButton.qml qml/ShelfScrollBar.qml qml/ShelfArtwork.qml
+)
+qt_add_resources(zimshelf assets PREFIX "/" FILES assets/reader.css assets/zimshelf-logo.png)
+
+install(TARGETS zimshelf RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

@@ -1,0 +1,232 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "archive.h"
+
+#include <QBuffer>
+#include <QFile>
+#include <QFileInfo>
+#include <QFutureWatcher>
+#include <QRegularExpression>
+#include <QUuid>
+#include <QWebEngineUrlRequestJob>
+#include <QtConcurrentRun>
+
+#include <kiwix/book.h>
+#include <zim/archive.h>
+#include <zim/entry.h>
+#include <zim/item.h>
+#include <zim/search.h>
+#include <zim/search_iterator.h>
+#include <zim/suggestion.h>
+
+namespace {
+constexpr auto bookmarkHost = "archive";
+
+struct SearchOutcome {
+    QVariantList results;
+    QString error;
+};
+}
+
+ArchiveReader::ArchiveReader()
+{
+    QFile style(QStringLiteral(":/assets/reader.css"));
+    if (style.open(QIODevice::ReadOnly)) {
+        m_articleStyle = "<style>" + style.readAll() + "</style>";
+    }
+}
+
+QUrl ArchiveReader::entryUrl(const QString &host, const std::string &path)
+{
+    QUrl url;
+    url.setScheme(QLatin1String(scheme));
+    url.setHost(host);
+    url.setPath(QLatin1Char('/') + QString::fromStdString(path), QUrl::DecodedMode);
+    return url;
+}
+
+bool ArchiveReader::open(const QUrl &source)
+{
+    const auto path = source.toLocalFile();
+    const QFileInfo file(path);
+    if (!source.isLocalFile() || !file.isFile() || !file.isReadable()) {
+        setError(tr("Choose a readable ZIM file."));
+        return false;
+    }
+
+    try {
+        const auto canonicalPath = file.canonicalFilePath();
+        const auto archivePath = canonicalPath.isEmpty() ? file.absoluteFilePath() : canonicalPath;
+        auto candidate = std::make_shared<zim::Archive>(archivePath.toStdString());
+        const auto host = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        auto home = entryUrl(host, "");
+        if (candidate->hasMainEntry()) {
+            try {
+                home = entryUrl(host, candidate->getMainEntry().getItem(true).getPath());
+            } catch (const std::exception &) {
+                // Keep the archive searchable if its start page is missing or broken.
+            }
+        }
+
+        QString title;
+        try {
+            kiwix::Book book;
+            book.update(*candidate);
+            title = QString::fromStdString(book.getTitle()).trimmed();
+        } catch (const std::exception &) {
+            // Some archives omit descriptive metadata.
+        }
+
+        m_hasFullText = candidate->hasFulltextIndex();
+        m_archive = std::move(candidate);
+        m_home = home;
+        m_source = QUrl::fromLocalFile(archivePath);
+        const auto baseName = file.completeBaseName();
+        m_title = title.isEmpty() ? (baseName.isEmpty() ? file.fileName() : baseName) : title;
+        search({});
+        emit archiveChanged();
+        return true;
+    } catch (const std::exception &) {
+        setError(tr("This file could not be opened as a ZIM archive."));
+        return false;
+    }
+}
+
+bool ArchiveReader::owns(const QUrl &url) const
+{
+    return m_archive && url.scheme() == QLatin1String(scheme) && url.host() == m_home.host();
+}
+
+QString ArchiveReader::articleReference(const QUrl &url) const
+{
+    if (!owns(url)) {
+        return {};
+    }
+
+    auto reference = url;
+    reference.setHost(QLatin1String(bookmarkHost));
+    return reference.toString(QUrl::FullyEncoded);
+}
+
+QUrl ArchiveReader::articleUrl(const QString &reference) const
+{
+    auto url = QUrl::fromEncoded(reference.toUtf8(), QUrl::StrictMode);
+    if (!m_archive || !url.isValid() || url.scheme() != QLatin1String(scheme)
+        || url.host() != QLatin1String(bookmarkHost) || !url.path().startsWith(QLatin1Char('/'))) {
+        return {};
+    }
+
+    url.setHost(m_home.host());
+    return url;
+}
+
+void ArchiveReader::search(const QString &query)
+{
+    const auto generation = ++m_searchGeneration;
+    const auto term = query.trimmed();
+    m_results.clear();
+    m_searching = m_archive && !term.isEmpty();
+    setError({});
+    emit resultsChanged();
+    if (!m_searching) {
+        return;
+    }
+
+    auto *watcher = new QFutureWatcher<SearchOutcome>(this);
+    connect(watcher, &QFutureWatcher<SearchOutcome>::finished, this, [this, watcher, generation] {
+        const auto outcome = watcher->result();
+        watcher->deleteLater();
+        if (generation != m_searchGeneration) {
+            return;
+        }
+        m_results = outcome.results;
+        m_searching = false;
+        setError(outcome.error);
+        emit resultsChanged();
+    });
+
+    watcher->setFuture(QtConcurrent::run([archive = m_archive, host = m_home.host(),
+                                         fullText = m_hasFullText, term] {
+        SearchOutcome outcome;
+        const auto append = [&outcome, &host](const std::string &title, const std::string &path) {
+            outcome.results.append(QVariantMap{{QStringLiteral("title"), QString::fromStdString(title)},
+                                               {QStringLiteral("url"), entryUrl(host, path)}});
+        };
+        try {
+            constexpr auto limit = 60;
+            if (fullText) {
+                zim::Searcher searcher(*archive);
+                const auto matches = searcher.search(zim::Query().setQuery(term.toStdString())).getResults(0, limit);
+                for (auto it = matches.begin(); it != matches.end(); ++it) {
+                    append(it.getTitle(), it.getPath());
+                }
+            } else {
+                zim::SuggestionSearcher searcher(*archive);
+                const auto matches = searcher.suggest(term.toStdString()).getResults(0, limit);
+                for (const auto &match : matches) {
+                    append(match.getTitle(), match.getPath());
+                }
+            }
+        } catch (...) {
+            outcome.error = tr("The archive could not be searched.");
+        }
+        return outcome;
+    }));
+}
+
+void ArchiveReader::requestStarted(QWebEngineUrlRequestJob *job)
+{
+    const auto url = job->requestUrl();
+    if (!owns(url) || job->requestMethod() != "GET") {
+        job->fail(QWebEngineUrlRequestJob::RequestDenied);
+        return;
+    }
+
+    try {
+        auto path = url.path().mid(1);
+        if (url.hasQuery()) {
+            const auto withQuery = path + QLatin1Char('?') + url.query(QUrl::FullyDecoded);
+            if (m_archive->hasEntryByPath(withQuery.toStdString())) {
+                path = withQuery;
+            }
+        }
+        const auto entry = path.isEmpty() ? m_archive->getMainEntry() : m_archive->getEntryByPath(path.toStdString());
+        if (entry.isRedirect()) {
+            auto target = entryUrl(url.host(), entry.getItem(true).getPath());
+            target.setFragment(url.fragment());
+            job->redirect(target);
+            return;
+        }
+
+        const auto item = entry.getItem();
+        const auto blob = item.getData();
+        auto mimeType = QByteArray::fromStdString(item.getMimetype());
+        auto data = QByteArray(blob.data(), static_cast<qsizetype>(blob.size()));
+        if (mimeType.split(';').first().trimmed().compare("text/html", Qt::CaseInsensitive) == 0) {
+            // Keep the archive's doctype and declarations in place.
+            static const QRegularExpression closingHead(QStringLiteral(R"(</head\s*>)"),
+                                                         QRegularExpression::CaseInsensitiveOption);
+            const auto match = closingHead.match(QString::fromLatin1(data.left(32768)));
+            if (match.hasMatch()) {
+                data.insert(match.capturedStart(), m_articleStyle);
+            } else {
+                const auto declarationEnd = data.startsWith("<!DOCTYPE") || data.startsWith("<!doctype")
+                    ? data.indexOf('>') + 1 : 0;
+                data.insert(declarationEnd, m_articleStyle);
+            }
+        }
+        auto *body = new QBuffer(job);
+        body->setData(std::move(data));
+        body->open(QIODevice::ReadOnly);
+        job->reply(mimeType, body);
+    } catch (const std::exception &) {
+        job->fail(QWebEngineUrlRequestJob::UrlNotFound);
+    }
+}
+
+void ArchiveReader::setError(const QString &message)
+{
+    if (m_error != message) {
+        m_error = message;
+        emit errorChanged();
+    }
+}

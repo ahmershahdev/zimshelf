@@ -1,26 +1,60 @@
 # ZimShelf
 
-An offline reader for ZIM files (offline Wikipedia and other content from [Kiwix](https://kiwix.org)) for
-Plasma desktop and Plasma Mobile. The interface is built with Kirigami, so one app works with touch and with a
-mouse. Reading and search use libzim and libkiwix.
+<img src="assets/zimshelf-logo.png" width="88" alt="ZimShelf logo with amber book spines forming a Z">
 
-## Planned features
+ZimShelf is a native Qt/Kirigami desktop app for reading ZIM archives, including offline Wikipedia collections from [Kiwix](https://kiwix.org). It is a personal project for Plasma desktop with a compact layout for Plasma Mobile, independent of Kiwix.
 
-- Open a ZIM file, browse its articles and search them
-- A library view and bookmarks
-- Download ZIM files from the Kiwix catalogue
-- Desktop and mobile layouts, Flatpak package
+## Read an archive
 
-## Stack
+Choose **Open archive** and select a local `.zim` file. ZimShelf opens the archive's start page and keeps article links and assets inside the archive. Search looks through article content when the archive has a full-text index and falls back to titles when it does not. **Ctrl+O** opens an archive and **Ctrl+F** focuses search.
 
-C++17, Qt 6, QML, Kirigami, libzim, libkiwix, CMake, Flatpak.
+The interface adapts to narrow windows. On narrow screens, use **Search** and **Reader** to switch between views. The app uses a dark theme with amber selection, and article pages use a paper-colored scrollbar track and amber text selection.
 
-## Status
+## Library and bookmarks
 
-Not started yet. First milestone: open a ZIM file, browse it and search it.
+Opening a readable ZIM adds it to **Library → Archives**. The library remembers the original file location across launches. In the reader, choose **Save page** to bookmark the current article or section. Open saved pages from **Library → Bookmarks**, even when their archive is closed.
 
-ZimShelf is a personal project and is not affiliated with Kiwix.
+Removing an archive from the library removes its shortcut and leaves its ZIM file and bookmarks on disk. If you move a ZIM, open it again from its new location.
 
-## License
+## Build from source
 
-GPL-3.0-or-later (libkiwix is GPL-3.0). See [LICENSE](LICENSE).
+Use a Linux development environment with a C++17 compiler, CMake 3.21 or later, pkg-config, Qt 6.8 or later (Quick, Quick Controls, Quick Dialogs, Concurrent, and WebEngine Quick), KDE Frameworks 6 Kirigami, libzim 9 or later, and libkiwix 14 or later. Install both the development packages and the corresponding QML modules.
+
+On Debian 13, install the build and runtime dependencies with apt.
+
+```sh
+sudo apt install build-essential cmake pkg-config libxkbcommon-dev \
+  qt6-declarative-dev qt6-webengine-dev libkirigami-dev libzim-dev libkiwix-dev \
+  qml6-module-org-kde-kirigami qml6-module-qtwebengine \
+  qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
+  qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtqml-workerscript
+```
+
+Run these commands from the repository root.
+
+```sh
+cmake -S . -B build
+cmake --build build
+./build/zimshelf
+```
+
+Pass a file path to open it at launch.
+
+```sh
+./build/zimshelf /path/to/archive.zim
+```
+
+## Roadmap
+
+The reader, persistent library, and bookmarks are implemented. Kiwix catalogue downloads and Flatpak packaging are planned.
+
+## Project information
+
+- [Contributing](CONTRIBUTING.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
+- [Security policy](SECURITY.md)
+- [Project index for language models](llms.txt)
+- [Expanded project reference](llms-full.txt)
+- [GNU GPL v3 license text](LICENSE)
+
+ZimShelf is licensed under GPL-3.0-or-later. Content inside a ZIM archive is governed by its own licensing terms.
