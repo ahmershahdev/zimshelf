@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QFile>
+#include <QElapsedTimer>
 #include <QLockFile>
 #include <QNetworkAccessManager>
 #include <QVariantList>
@@ -21,6 +22,7 @@ class Catalog final : public QObject
     Q_PROPERTY(QString downloadTitle READ downloadTitle NOTIFY downloadChanged)
     Q_PROPERTY(QString downloadError READ downloadError NOTIFY downloadChanged)
     Q_PROPERTY(double progress READ progress NOTIFY downloadChanged)
+    Q_PROPERTY(QString transferProgress READ transferProgress NOTIFY downloadChanged)
     Q_PROPERTY(QUrl savedArchive READ savedArchive NOTIFY downloadChanged)
     Q_PROPERTY(QVariantList pausedDownloads READ pausedDownloads NOTIFY pausedDownloadsChanged)
 
@@ -35,6 +37,7 @@ public:
     QString downloadTitle() const { return m_downloadTitle; }
     QString downloadError() const { return m_downloadError; }
     double progress() const;
+    QString transferProgress() const;
     QUrl savedArchive() const { return m_savedArchive; }
     QVariantList pausedDownloads() const { return m_pausedDownloads; }
 
@@ -43,6 +46,7 @@ public:
     Q_INVOKABLE void download(const QUrl &url);
     Q_INVOKABLE void cancelDownload();
     Q_INVOKABLE void discardDownload(const QUrl &url);
+    Q_INVOKABLE QVariantMap storageDetails() const;
 
 signals:
     void catalogChanged();
@@ -82,5 +86,6 @@ private:
     bool m_discardPartial = false;
     bool m_cancelled = false;
     QUrl m_savedArchive;
+    QElapsedTimer m_progressUpdate;
     QNetworkAccessManager m_network;
 };

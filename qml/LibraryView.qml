@@ -15,8 +15,9 @@ Item {
     readonly property bool showingCatalog: page === 2
     readonly property bool showingCollections: page === 3
     readonly property bool showingHighlights: page === 4
+    readonly property bool showingStorage: page === 5
     readonly property bool showingRecords: page < 2 || showingHighlights
-    readonly property bool compact: width < 620
+    readonly property bool compact: width < 720
     readonly property var records: showingHighlights ? shelf.highlights : showingBookmarks ? shelf.bookmarks : shelf.archives
 
     signal importRequested()
@@ -98,12 +99,21 @@ Item {
                 Accessible.checked: primary
                 onClicked: library.page = 4
             }
+
+            ShelfButton {
+                text: qsTr("Storage")
+                primary: library.showingStorage
+                Accessible.checkable: true
+                Accessible.checked: primary
+                onClicked: library.page = 5
+            }
         }
 
         Controls.ComboBox {
             visible: library.compact
             Layout.fillWidth: true
-            model: [qsTr("Archives"), qsTr("Bookmarks"), qsTr("Catalogue"), qsTr("Collections"), qsTr("Highlights")]
+            model: [qsTr("Archives"), qsTr("Bookmarks"), qsTr("Catalogue"), qsTr("Collections"),
+                    qsTr("Highlights"), qsTr("Storage")]
             currentIndex: library.page
             Accessible.name: qsTr("Library section")
             onActivated: index => library.page = index
@@ -236,6 +246,18 @@ Item {
             Layout.fillHeight: true
             shelf: library.shelf
             onOpenRequested: (source, article) => library.openRequested(source, article, -1, "")
+        }
+
+        Loader {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            active: library.showingStorage && library.visible
+            visible: active
+            sourceComponent: StorageView {
+                shelf: library.shelf
+                catalog: library.catalog
+                onOpenRequested: source => library.openRequested(source, "", -1, "")
+            }
         }
     }
 }

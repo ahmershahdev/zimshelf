@@ -59,48 +59,6 @@ ColumnLayout {
         wrapMode: Text.WordWrap
     }
 
-    RowLayout {
-        Layout.fillWidth: true
-        visible: view.catalog.downloading || view.catalog.downloadError.length > 0
-                 || view.catalog.savedArchive.toString().length > 0
-
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.minimumWidth: 0
-
-            Text {
-                Layout.fillWidth: true
-                text: view.catalog.downloadError || (view.catalog.downloading
-                    ? qsTr("Downloading %1").arg(view.catalog.downloadTitle)
-                    : qsTr("Saved %1 to your library").arg(view.catalog.downloadTitle))
-                textFormat: Text.PlainText
-                color: view.palette.windowText
-                wrapMode: Text.WordWrap
-            }
-
-            Controls.ProgressBar {
-                Layout.fillWidth: true
-                visible: view.catalog.downloading
-                indeterminate: view.catalog.progress < 0
-                value: Math.max(0, view.catalog.progress)
-                Accessible.name: qsTr("Archive download progress")
-            }
-        }
-
-        ShelfButton {
-            visible: view.catalog.downloading
-            text: qsTr("Pause")
-            onClicked: view.catalog.cancelDownload()
-        }
-
-        ShelfButton {
-            visible: view.catalog.savedArchive.toString().length > 0
-            text: qsTr("Open")
-            primary: true
-            Accessible.name: qsTr("Open downloaded archive")
-            onClicked: view.openRequested(view.catalog.savedArchive.toString())
-        }
-    }
 
     ListView {
         id: results
@@ -111,48 +69,10 @@ ColumnLayout {
         clip: true
         spacing: 8
         Controls.ScrollBar.vertical: ShelfScrollBar { x: results.width - width }
-
-        header: ColumnLayout {
-            width: results.width - (results.contentHeight > results.height ? 18 : 0)
-            spacing: 8
-
-            Text {
-                visible: view.catalog.pausedDownloads.length > 0
-                text: qsTr("Unfinished downloads")
-                color: view.palette.windowText
-                font.weight: Font.DemiBold
-            }
-
-            Repeater {
-                model: view.catalog.pausedDownloads
-
-                delegate: RowLayout {
-                    id: unfinished
-                    required property var modelData
-                    Layout.fillWidth: true
-
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        text: qsTr("%1 · %2 saved").arg(unfinished.modelData.title).arg(unfinished.modelData.progressLabel)
-                        textFormat: Text.PlainText
-                        color: view.palette.windowText
-                        elide: Text.ElideRight
-                    }
-
-                    ShelfButton {
-                        text: qsTr("Resume")
-                        enabled: !view.catalog.downloading
-                        onClicked: view.catalog.download(unfinished.modelData.url)
-                    }
-
-                    ShelfButton {
-                        text: qsTr("Discard")
-                        Accessible.name: qsTr("Discard unfinished download of %1").arg(unfinished.modelData.title)
-                        onClicked: view.catalog.discardDownload(unfinished.modelData.url)
-                    }
-                }
-            }
+        header: DownloadQueue {
+            width: Math.max(0, results.width - (results.contentHeight > results.height ? 18 : 0))
+            catalog: view.catalog
+            onOpenRequested: source => view.openRequested(source)
         }
 
         delegate: Rectangle {

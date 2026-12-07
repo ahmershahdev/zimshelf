@@ -11,6 +11,7 @@
 #include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <QUrlQuery>
 #include <QXmlStreamReader>
 
@@ -264,6 +265,39 @@ double Catalog::progress() const
     return m_expectedSize > 0 ? std::min(1.0, double(m_received) / double(m_expectedSize)) : -1.0;
 }
 
+QString Catalog::transferProgress() const
+{
+    const QLocale locale;
+    const auto received = locale.formattedDataSize(m_received);
+    return m_expectedSize > 0 ? tr("%1 of %2").arg(received, locale.formattedDataSize(m_expectedSize))
+                              : tr("%1 downloaded").arg(received);
+}
+
+QVariantMap Catalog::storageDetails() const
+{
+    const QLocale locale;
+    const auto folder = archiveFolder();
+    if (folder.isEmpty()) {
+        return {};
+    }
+    const QDir downloads(folder);
+    qint64 bytes = 0;
+    const auto files = downloads.entryInfoList({QStringLiteral("*.zim"), QStringLiteral(".download-*.part")},
+                                               QDir::Files | QDir::Hidden | QDir::NoSymLinks);
+    for (const auto &file : files) {
+        bytes += file.size();
+    }
+    QDir existing = downloads;
+    while (!existing.exists() && !existing.isRoot()) {
+        existing = QDir(QFileInfo(existing.absolutePath()).absolutePath());
+    }
+    const QStorageInfo storage(existing.absolutePath());
+    const auto available = storage.bytesAvailable();
+    return {{QStringLiteral("downloadBytes"), locale.formattedDataSize(bytes)},
+            {QStringLiteral("availableBytes"), available >= 0 ? locale.formattedDataSize(available) : QString()},
+            {QStringLiteral("folder"), downloads.exists() ? QUrl::fromLocalFile(folder) : QUrl()}};
+}
+
 void Catalog::download(const QUrl &url)
 {
     if (downloading()) {
@@ -287,6 +321,7 @@ void Catalog::download(const QUrl &url)
     m_downloadTitle = entry.value(QStringLiteral("title")).toString();
     m_cancelled = false;
     m_received = 0;
+    m_progressUpdate.start();
     m_expectedSize = entry.value(QStringLiteral("size")).toLongLong();
 
     const auto folder = archiveFolder();
@@ -456,7 +491,10 @@ void Catalog::readDownload()
         m_downloadReply->abort();
         return;
     }
-    emit downloadChanged();
+    if (m_progressUpdate.elapsed() >= 125) {
+        m_progressUpdate.restart();
+        emit downloadChanged();
+    }
 }
 
 void Catalog::finishDownload()

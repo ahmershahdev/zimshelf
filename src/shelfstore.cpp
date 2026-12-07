@@ -47,6 +47,7 @@ QVariantList records(QSettings &settings, const char *group)
 struct ArchiveInspection {
     QVariantList details;
     QVariantList languages;
+    qint64 bytes = 0;
 };
 
 ArchiveInspection inspectArchives(const QVariantList &archives)
@@ -97,6 +98,7 @@ ArchiveInspection inspectArchives(const QVariantList &archives)
         details.insert(QStringLiteral("sizeLabel"), QLocale().formattedDataSize(bytes));
         details.insert(QStringLiteral("languageCodes"), codes);
         details.insert(QStringLiteral("languageLabel"), names.join(QStringLiteral(", ")));
+        inspection.bytes += bytes;
         inspection.details.append(details);
     }
     for (auto it = languages.cbegin(); it != languages.cend(); ++it) {
@@ -175,6 +177,7 @@ void ShelfStore::refreshArchiveDetails(bool force)
         if (m_inspectedArchives == m_archives) {
             m_archiveDetails = result.details;
             m_archiveLanguages = result.languages;
+            m_archiveSize = QLocale().formattedDataSize(result.bytes);
         }
         m_checkingArchives = false;
         const bool refreshAgain = std::exchange(m_refreshRequested, false);

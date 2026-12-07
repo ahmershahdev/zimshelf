@@ -19,6 +19,7 @@ class ShelfStore final : public QObject
     Q_PROPERTY(QVariantList archiveDetails READ archiveDetails NOTIFY archiveDetailsChanged)
     Q_PROPERTY(QVariantList archiveLanguages READ archiveLanguages NOTIFY archiveDetailsChanged)
     Q_PROPERTY(bool checkingArchives READ checkingArchives NOTIFY archiveDetailsChanged)
+    Q_PROPERTY(QString archiveSize READ archiveSize NOTIFY archiveDetailsChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
     Q_PROPERTY(int readerFontSize READ readerFontSize NOTIFY readerPreferencesChanged)
     Q_PROPERTY(int readerLineSpacing READ readerLineSpacing NOTIFY readerPreferencesChanged)
@@ -34,6 +35,7 @@ public:
     QVariantList archiveDetails() const { return m_archiveDetails; }
     QVariantList archiveLanguages() const { return m_archiveLanguages; }
     bool checkingArchives() const { return m_checkingArchives; }
+    QString archiveSize() const { return m_archiveSize; }
     QString error() const { return m_error; }
     int readerFontSize() const { return m_readerFontSize; }
     int readerLineSpacing() const { return m_readerLineSpacing; }
@@ -82,6 +84,7 @@ private:
     QVariantList m_archiveDetails;
     QVariantList m_archiveLanguages;
     QVariantList m_inspectedArchives;
+    QString m_archiveSize;
     bool m_checkingArchives = false;
     bool m_refreshRequested = false;
     QString m_error;
