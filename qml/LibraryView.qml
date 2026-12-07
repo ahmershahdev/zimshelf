@@ -13,6 +13,8 @@ Item {
     property int page: 0
     readonly property bool showingBookmarks: page === 1
     readonly property bool showingCatalog: page === 2
+    readonly property bool showingCollections: page === 3
+    readonly property bool showingRecords: page < 2
     readonly property bool compact: width < 620
     readonly property var records: showingBookmarks ? shelf.bookmarks : shelf.archives
 
@@ -51,6 +53,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
+            visible: !library.compact
 
             ShelfButton {
                 text: qsTr("Archives")
@@ -78,6 +81,23 @@ Item {
                 Accessible.checked: primary
                 onClicked: library.page = 2
             }
+
+            ShelfButton {
+                text: qsTr("Collections")
+                primary: library.showingCollections
+                Accessible.checkable: true
+                Accessible.checked: primary
+                onClicked: library.page = 3
+            }
+        }
+
+        Controls.ComboBox {
+            visible: library.compact
+            Layout.fillWidth: true
+            model: [qsTr("Archives"), qsTr("Bookmarks"), qsTr("Catalogue"), qsTr("Collections")]
+            currentIndex: library.page
+            Accessible.name: qsTr("Library section")
+            onActivated: index => library.page = index
         }
 
         Rectangle {
@@ -87,7 +107,7 @@ Item {
         }
 
         Text {
-            visible: !library.showingCatalog && library.records.length === 0
+            visible: library.showingRecords && library.records.length === 0
             Layout.fillWidth: true
             text: library.showingBookmarks ? qsTr("No bookmarks yet. Use Save page while reading.")
                                           : qsTr("Open a ZIM file to add it to your library.")
@@ -106,7 +126,7 @@ Item {
         ListView {
             id: list
 
-            visible: !library.showingCatalog
+            visible: library.showingRecords
             Layout.fillWidth: true
             Layout.fillHeight: true
             model: library.records
@@ -183,6 +203,14 @@ Item {
             Layout.fillHeight: true
             catalog: library.catalog
             onOpenRequested: source => library.openRequested(source, "")
+        }
+
+        CollectionsView {
+            visible: library.showingCollections
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            shelf: library.shelf
+            onOpenRequested: (source, article) => library.openRequested(source, article)
         }
     }
 }

@@ -268,6 +268,58 @@ Controls.ApplicationWindow {
     }
 
     Controls.Dialog {
+        id: collectionPicker
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 24, 420)
+        modal: true
+        title: qsTr("Add to collection")
+        standardButtons: Controls.Dialog.Save | Controls.Dialog.Cancel
+        onOpened: {
+            collectionName.clear()
+            collectionChoice.currentIndex = window.shelf.collections.length > 0 ? 0 : -1
+        }
+        onAccepted: {
+            const name = collectionName.text.trim()
+            const id = name ? window.shelf.createCollection(name) : collectionChoice.currentValue
+            if (id)
+                window.shelf.addToCollection(id, window.archive.source, window.displayedArticle,
+                                             reader.title || window.archive.title, window.archive.title)
+        }
+
+        ColumnLayout {
+            width: parent.width
+            Controls.ComboBox {
+                id: collectionChoice
+                Layout.fillWidth: true
+                visible: count > 0
+                model: window.shelf.collections
+                textRole: "name"
+                valueRole: "id"
+                Accessible.name: qsTr("Existing collection")
+            }
+            Controls.TextField {
+                id: collectionName
+                Layout.fillWidth: true
+                placeholderText: qsTr("Or enter a new collection name")
+                Accessible.name: qsTr("New collection name")
+                maximumLength: 120
+            }
+            Controls.Label {
+                visible: collectionChoice.count === 0 && !collectionName.text.trim()
+                Layout.fillWidth: true
+                text: qsTr("Enter a name to create your first collection.")
+                wrapMode: Text.WordWrap
+            }
+        }
+
+        Binding {
+            target: collectionPicker.standardButton(Controls.Dialog.Save)
+            property: "enabled"
+            value: collectionChoice.currentIndex >= 0 || collectionName.text.trim().length > 0
+        }
+    }
+
+    Controls.Dialog {
         id: readerSettings
         anchors.centerIn: parent
         width: Math.min(window.width - 32, 390)
@@ -703,7 +755,7 @@ Controls.ApplicationWindow {
                         anchors.rightMargin: 16
                         anchors.topMargin: 8
                         anchors.bottomMargin: 8
-                        columns: window.width < 540 ? 2 : 6
+                        columns: window.width < 540 ? 2 : window.width < 850 ? 4 : 7
                         columnSpacing: 7
                         rowSpacing: 7
 
@@ -734,8 +786,13 @@ Controls.ApplicationWindow {
                             text: qsTr("Reader settings")
                             onClicked: readerSettings.open()
                         }
+                        ShelfButton {
+                            text: qsTr("Add to collection")
+                            enabled: window.displayedArticle.length > 0 && !reader.loading && window.articleError.length === 0
+                            onClicked: collectionPicker.open()
+                        }
                         Item {
-                            visible: toolbar.columns === 6
+                            visible: toolbar.columns === 7
                             Layout.fillWidth: true
                         }
                     }

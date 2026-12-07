@@ -4,6 +4,7 @@
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QSettings>
+#include <QUuid>
 
 #include <algorithm>
 #include <cmath>
@@ -44,18 +45,24 @@ ShelfStore::ShelfStore()
     m_readerLineSpacing = std::clamp(settings.value(QStringLiteral("lineSpacing"), m_readerLineSpacing).toInt(), 130, 210);
     m_darkReader = settings.value(QStringLiteral("dark"), m_darkReader).toBool();
     settings.endGroup();
+    m_collections = settings.value(QStringLiteral("guideCollections")).toList();
     sync(settings);
+}
+
+void ShelfStore::updateError(const QSettings &settings)
+{
+    const auto error = settings.status() == QSettings::NoError
+        ? QString() : tr("ZimShelf could not save or read your library data.");
+    if (m_error != error) {
+        m_error = error;
+        emit errorChanged();
+    }
 }
 
 void ShelfStore::sync(QSettings &settings)
 {
     settings.sync();
-    const auto error = settings.status() == QSettings::NoError
-        ? QString() : tr("ZimShelf could not access your library and bookmarks.");
-    if (m_error != error) {
-        m_error = error;
-        emit errorChanged();
-    }
+    updateError(settings);
     if (!m_error.isEmpty()) {
         return;
     }
@@ -67,6 +74,150 @@ void ShelfStore::sync(QSettings &settings)
         m_bookmarks = bookmarks;
         emit shelfChanged();
     }
+}
+
+int ShelfStore::collectionIndex(const QString &id) const
+{
+    for (int index = 0; index < m_collections.size(); ++index) {
+        if (m_collections.at(index).toMap().value(QStringLiteral("id")).toString() == id) {
+            return index;
+        }
+    }
+    return -1;
+}
+
+bool ShelfStore::saveCollections(const QVariantList &collections)
+{
+    if (collections == m_collections) {
+        return true;
+    }
+    QSettings settings;
+    settings.setValue(QStringLiteral("guideCollections"), collections);
+    settings.sync();
+    updateError(settings);
+    if (settings.status() != QSettings::NoError) {
+        return false;
+    }
+    m_collections = collections;
+    emit collectionsChanged();
+    return true;
+}
+
+QString ShelfStore::createCollection(const QString &name)
+{
+    const auto title = name.trimmed().left(120);
+    if (title.isEmpty()) {
+        return {};
+    }
+    const auto id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    auto collections = m_collections;
+    collections.append(QVariantMap{{QStringLiteral("id"), id},
+                                   {QStringLiteral("name"), title},
+                                   {QStringLiteral("items"), QVariantList{}}});
+    return saveCollections(collections) ? id : QString();
+}
+
+void ShelfStore::renameCollection(const QString &id, const QString &name)
+{
+    const auto index = collectionIndex(id);
+    const auto title = name.trimmed().left(120);
+    if (index < 0 || title.isEmpty()) {
+        return;
+    }
+    auto collections = m_collections;
+    auto collection = collections.at(index).toMap();
+    collection.insert(QStringLiteral("name"), title);
+    collections[index] = collection;
+    saveCollections(collections);
+}
+
+void ShelfStore::removeCollection(const QString &id)
+{
+    const auto index = collectionIndex(id);
+    if (index < 0) {
+        return;
+    }
+    auto collections = m_collections;
+    collections.removeAt(index);
+    saveCollections(collections);
+}
+
+void ShelfStore::updateCollectionItems(int index, const QVariantList &items)
+{
+    auto collections = m_collections;
+    auto collection = collections.at(index).toMap();
+    collection.insert(QStringLiteral("items"), items);
+    collections[index] = collection;
+    saveCollections(collections);
+}
+
+void ShelfStore::addToCollection(const QString &id, const QUrl &source, const QString &article,
+                                const QString &title, const QString &archiveTitle)
+{
+    const auto index = collectionIndex(id);
+    if (index < 0 || !source.isLocalFile() || article.isEmpty()) {
+        return;
+    }
+    auto items = m_collections.at(index).toMap().value(QStringLiteral("items")).toList();
+    const auto url = source.toString(QUrl::FullyEncoded);
+    const auto duplicate = std::any_of(items.cbegin(), items.cend(), [&](const QVariant &entry) {
+        const auto item = entry.toMap();
+        return item.value(QStringLiteral("source")).toString() == url
+            && item.value(QStringLiteral("article")).toString() == article;
+    });
+    if (duplicate) {
+        return;
+    }
+    items.append(QVariantMap{{QStringLiteral("source"), url},
+                             {QStringLiteral("article"), article},
+                             {QStringLiteral("title"), title},
+                             {QStringLiteral("archiveTitle"), archiveTitle},
+                             {QStringLiteral("note"), QString()}});
+    updateCollectionItems(index, items);
+}
+
+void ShelfStore::editCollectionItem(const QString &id, int index, const QString &note)
+{
+    const auto collection = collectionIndex(id);
+    if (collection < 0) {
+        return;
+    }
+    auto items = m_collections.at(collection).toMap().value(QStringLiteral("items")).toList();
+    if (index < 0 || index >= items.size()) {
+        return;
+    }
+    auto item = items.at(index).toMap();
+    item.insert(QStringLiteral("note"), note.trimmed().left(4000));
+    items[index] = item;
+    updateCollectionItems(collection, items);
+}
+
+void ShelfStore::moveCollectionItem(const QString &id, int index, int direction)
+{
+    const auto collection = collectionIndex(id);
+    if (collection < 0 || (direction != -1 && direction != 1)) {
+        return;
+    }
+    auto items = m_collections.at(collection).toMap().value(QStringLiteral("items")).toList();
+    if (index < 0 || index >= items.size() || index + direction < 0 || index + direction >= items.size()) {
+        return;
+    }
+    items.move(index, index + direction);
+    updateCollectionItems(collection, items);
+}
+
+void ShelfStore::removeCollectionItem(const QString &id, int index)
+{
+    const auto collection = collectionIndex(id);
+    if (collection < 0) {
+        return;
+    }
+    auto items = m_collections.at(collection).toMap().value(QStringLiteral("items")).toList();
+    if (index < 0 || index >= items.size()) {
+        return;
+    }
+    items.removeAt(index);
+    updateCollectionItems(collection, items);
 }
 
 void ShelfStore::rememberArchive(const QUrl &source, const QString &title)
