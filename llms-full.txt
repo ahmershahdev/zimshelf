@@ -1,11 +1,11 @@
 # ZimShelf
 
-ZimShelf is an independent, open-source Linux desktop reader for local ZIM archives. It is written in C++ and QML using Qt 6, Kirigami and libzim. It can browse the Kiwix catalogue. Archive content has its own license.
+ZimShelf is an independent, open-source Linux desktop reader for local ZIM archives. Qt Quick and Kirigami provide its interface, Qt WebEngine renders articles, and libzim reads archive data and search indexes. The Kiwix catalogue provides optional online browsing and downloads. Archive content has its own license.
 
 ## Reader and library
 
 - Open a local archive from the file picker or pass its path on the command line. The app starts maximized and supports narrow layouts.
-- Navigate internal articles and redirects. Back and Forward follow reader history. Contents opens the current archive's entry page.
+- Navigate internal articles and redirects. Back and Forward follow reader history. Contents opens the current archive's entry page. Blocked external links leave the current article available to save.
 - Text size, line spacing and dark pages persist. Opening a known archive can restore its last article and scroll position.
 - Search the current archive or the whole library. Full-text indexes take priority over title suggestions. Library search shows up to 12 results per archive and 180 total, with filters by archive and declared archive language.
 - Save a page and scroll position as a bookmark, or select text to save a highlight. Highlight references include nearby text and an offset. You can reopen saved items from the library.
@@ -13,18 +13,26 @@ ZimShelf is an independent, open-source Linux desktop reader for local ZIM archi
 - Library Storage checks for missing, unreadable and invalid archives and shows file sizes and available download-drive space. Removing a library entry preserves the source file and saved reading data.
 - The Kiwix catalogue and its downloads require an internet connection. The download client can pause and resume when the server supports byte ranges and provides an unchanged validator. Partial files can be discarded after confirmation.
 
+## Local data and download behavior
+
+- Archive and article identity combine a local file URL with an archive-scoped article reference. QSettings stores library shortcuts, checkpoints, bookmarks, highlights, collection items, preferences, and resumable download metadata.
+- Article bodies and indexes live inside the ZIM file. Collection order follows the stored item list. Highlights use a quote, nearby text, and a text offset to locate a passage again.
+- `QStandardPaths::AppLocalDataLocation` determines the `archives` download directory. The app stores downloaded ZIM files and validated partial transfers there. The Storage view reports local archive health, sizes, and free disk space.
+- OPDS results use pagination. Downloads use HTTPS, resume requests use `Range` and `If-Range`, and a full response to a resume request starts a new copy of the file. ZimShelf registers the finished file once libzim can open it.
+- The project is a desktop app with local settings. Its project site and GitHub documentation are separate from the offline reader.
+
 ## Source and security
 
-- `src/main.cpp` registers the archive URL scheme, installs the WebEngine request interceptor and loads the QML app.
+- `src/main.cpp` registers the `zimshelf` archive URL scheme, installs the WebEngine request interceptor, and loads the QML app.
 - `src/archive.cpp` opens archives with libzim, exposes article resources to the reader, and runs search on a worker thread.
 - `src/shelfstore.cpp` persists library records and settings with QSettings. Archive inspection runs asynchronously.
 - `src/catalog.cpp` queries the HTTPS OPDS endpoint and handles download size, progress, validators and partial files.
 - `qml/` contains the reader and library. The reader, catalogue and collections load on demand. `assets/reader.js` applies highlights in an isolated script context. `assets/zimshelf-logo.png` is the shared brand asset.
-- Archive scripts and external web requests are disabled in the reader. The catalogue coalesces duplicate searches while a request is active. The project has no hosted accounts, application API or form submissions.
+- Archive scripts and external web requests are disabled in the reader. Reader-owned scripts use an isolated WebEngine world. The catalogue coalesces duplicate searches while a matching request is active.
 
 ## Build, packaging and tests
 
-Linux development requires C++17, CMake 3.21 or newer, Qt 6.8 or newer with Quick and WebEngine, KF6 Kirigami, libzim 9 or newer and the corresponding runtime QML modules.
+Linux development requires a C++17 compiler, CMake 3.21 or later, Qt 6.8 or later with Quick and WebEngine, KF6 Kirigami, libzim 9 or later with search support, and the runtime QML modules. See the README for Debian 13 dependencies and the Flatpak build steps.
 
 ```sh
 cmake -S . -B build
@@ -33,10 +41,22 @@ cmake --build build
 cpack --config build/CPackConfig.cmake
 ```
 
-The repository also includes a Flatpak manifest. Docker Compose exercises reader, curator, librarian and downloader journeys. Tests use fixture ZIMs and a private HTTPS server. GCC coverage measures C++ lines and branches separately from the native QML journey.
+CPack creates a Debian package on Linux. The repository also provides a Flatpak manifest. The release history and binary assets are listed on GitHub Releases.
+
+CTest and Docker Compose run five user journeys covering the reader, curator, librarian, downloader, and returning reader. Tests generate fixture ZIMs and fresh settings. The reader exercises a native Qt window under Xvfb, and the download test uses a local HTTPS server with byte-range support. GCC coverage measures C++ lines and branches. The Testing wiki page lists the commands and verification scope.
+
+## Documentation and support
 
 - [Repository](https://github.com/ahmershahdev/zimshelf)
-- [Architecture](https://github.com/ahmershahdev/zimshelf/wiki/Architecture)
+- [User guide](https://github.com/ahmershahdev/zimshelf/wiki/User-Guide)
+- [Screenshots](https://github.com/ahmershahdev/zimshelf/wiki/Screenshots)
+- [Architecture and technology stack](https://github.com/ahmershahdev/zimshelf/wiki/Architecture)
+- [Entity-relationship diagram](https://github.com/ahmershahdev/zimshelf/wiki/Architecture#data-model)
+- [Testing](https://github.com/ahmershahdev/zimshelf/wiki/Testing)
+- [Releases](https://github.com/ahmershahdev/zimshelf/releases)
+- [Project website](https://ahmershahdev.github.io/zimshelf/)
+- [Syed Ahmer Shah, maintainer](https://ahmershah.dev/)
+- [support@ahmershah.dev](mailto:support@ahmershah.dev)
 - [Security policy](https://github.com/ahmershahdev/zimshelf/blob/main/SECURITY.md)
 - [License](https://github.com/ahmershahdev/zimshelf/blob/main/LICENSE)
 

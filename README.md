@@ -2,13 +2,13 @@
 
 # ZimShelf
 
-**An offline ZIM reader for Linux.** Search across saved archives, resume where you left off, and keep bookmarks, highlights, and reading collections on your device.
+**Read, search, and organize ZIM archives offline on Linux.** ZimShelf remembers where you left off and keeps bookmarks, highlights, and reading collections on your device.
 
-[Download](https://github.com/ahmershahdev/zimshelf/releases) · [Project site](https://ahmershahdev.github.io/zimshelf/) · [Project details](http://ahmershah.dev/projects/zimshelf) · [GitHub Wiki](https://github.com/ahmershahdev/zimshelf/wiki)
+[Download](https://github.com/ahmershahdev/zimshelf/releases) · [User guide](https://github.com/ahmershahdev/zimshelf/wiki/User-Guide) · [Architecture](docs/wiki/Architecture.md) · [Project site](https://ahmershahdev.github.io/zimshelf/)
 
 ![ZimShelf displaying the Field atlas, with archive search and reader controls](docs/images/reader.png)
 
-[View screenshots of the library and storage panel](docs/wiki/Screenshots.md).
+The reader above shows the repository's [Field atlas example](examples/field-atlas). The [screenshot gallery](docs/wiki/Screenshots.md) also shows the library, Storage, and About views.
 
 ## Get started
 
@@ -24,6 +24,7 @@
 | Adjust type size, spacing, and dark pages | **Reader settings** |
 | Search by archive or language | **All archives → Filters** |
 | Organize saved passages and articles | **Library → Bookmarks**, **Highlights**, or **Collections** |
+| Browse the Kiwix catalogue and download an archive | **Library → Catalogue** |
 | Check archive health and manage partial downloads | **Library → Storage** |
 
 <details>
@@ -41,6 +42,24 @@ Downloads are stored in the `archives` folder under ZimShelf's application data 
 
 </details>
 
+## Architecture
+
+ZimShelf uses **C++17**, **Qt 6.8**, **QML/Qt Quick**, and **KF6 Kirigami**. **Qt WebEngine** renders article HTML, **libzim** reads and searches archives, and **QSettings** stores the library and reader preferences. **Qt Network** handles the Kiwix catalogue and downloads over HTTPS.
+
+```mermaid
+flowchart LR
+    UI[Qt Quick and Kirigami] --> Reader[Qt WebEngine]
+    Reader -->|Local archive scheme| Archive[ArchiveReader and libzim]
+    Archive --> ZIM[(Local ZIM files)]
+    UI --> Shelf[ShelfStore]
+    Shelf --> Local[(QSettings)]
+    UI --> Catalog[Catalogue and downloads]
+    Catalog <-->|HTTPS and OPDS| Kiwix[Kiwix]
+    Catalog --> ZIM
+```
+
+See the [entity-relationship diagram](docs/wiki/Architecture.md#data-model), [reader request flow](docs/wiki/Architecture.md#opening-an-article), and [download lifecycle](docs/wiki/Architecture.md#download-lifecycle).
+
 ## Build from source
 
 Use a Linux development environment with a C++17 compiler, CMake 3.21 or later, pkg-config, Qt 6.8 or later (Quick, Quick Controls, Quick Dialogs, Concurrent, Network, and WebEngine Quick), KDE Frameworks 6 Kirigami, and libzim 9 or later with Xapian search support. Install both the development packages and the corresponding QML modules.
@@ -51,7 +70,7 @@ On Debian 13, install the build and runtime dependencies with apt.
 sudo apt install build-essential ca-certificates cmake pkg-config libxkbcommon-dev \
   qt6-declarative-dev qt6-webengine-dev libkirigami-dev libzim-dev \
   qml6-module-org-kde-kirigami qml6-module-qtwebengine \
-  qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
+  qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-dialogs \
   qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtqml-workerscript
 ```
 
@@ -103,7 +122,7 @@ flatpak run --file-forwarding io.github.ahmershahdev.zimshelf @@ /path/to/archiv
 ## Project information
 
 - [User guide](docs/wiki/User-Guide.md)
-- [Architecture and data model](docs/wiki/Architecture.md)
+- [GitHub Wiki](https://github.com/ahmershahdev/zimshelf/wiki)
 - [Contributing](CONTRIBUTING.md)
 - [Code of conduct](CODE_OF_CONDUCT.md)
 - [Security policy](SECURITY.md)
@@ -114,3 +133,7 @@ flatpak run --file-forwarding io.github.ahmershahdev.zimshelf @@ /path/to/archiv
 - [GNU GPL v3 license text](LICENSE)
 
 ZimShelf is licensed under GPL-3.0-or-later and is independent of [Kiwix](https://kiwix.org). Content inside a ZIM archive is governed by its own licensing terms.
+
+## Maintainer and support
+
+Syed Ahmer Shah maintains ZimShelf. Choose the logo in the app or press **F1** for the installed version and contact details. For general support, email [support@ahmershah.dev](mailto:support@ahmershah.dev). For bugs and feature requests, use [GitHub Issues](https://github.com/ahmershahdev/zimshelf/issues). Report vulnerabilities privately using the [security policy](SECURITY.md). [Owner website](https://ahmershah.dev/)
