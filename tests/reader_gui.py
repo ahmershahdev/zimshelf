@@ -8,7 +8,7 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
-from websocket import create_connection
+from websocket import WebSocketTimeoutException, create_connection
 
 app, archive = sys.argv[1:]
 state = Path(os.environ["XDG_CONFIG_HOME"])
@@ -33,7 +33,8 @@ def wait_for(check, name, timeout=30):
         try:
             if result := check():
                 return result
-        except (OSError, ValueError, KeyError, StopIteration, IndexError, subprocess.CalledProcessError):
+        except (OSError, ValueError, KeyError, StopIteration, IndexError, subprocess.CalledProcessError,
+                WebSocketTimeoutException):
             pass
         time.sleep(.1)
     raise AssertionError(name)
