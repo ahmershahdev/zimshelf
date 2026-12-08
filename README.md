@@ -4,7 +4,7 @@
 
 **Read, search, and organize ZIM archives offline on Linux.** ZimShelf remembers where you left off and keeps bookmarks, highlights, and reading collections on your device.
 
-[Download](https://github.com/ahmershahdev/zimshelf/releases) · [User guide](https://github.com/ahmershahdev/zimshelf/wiki/User-Guide) · [Architecture](docs/wiki/Architecture.md) · [Project site](https://ahmershahdev.github.io/zimshelf/)
+[Download](https://github.com/ahmershahdev/zimshelf/releases) · [User guide](https://github.com/ahmershahdev/zimshelf/wiki/User-Guide) · [Architecture](docs/wiki/Architecture.md) · [Project site](https://zimshelf.ahmershah.dev/)
 
 ![ZimShelf displaying the Field atlas, with archive search and reader controls](docs/images/reader.png)
 

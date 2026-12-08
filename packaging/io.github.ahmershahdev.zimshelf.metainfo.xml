@@ -14,7 +14,7 @@
     <p>Search across saved archives, bookmark your reading position, highlight passages, and organize articles with notes. Browse the Kiwix catalogue and track storage or unfinished downloads in the library.</p>
   </description>
   <launchable type="desktop-id">io.github.ahmershahdev.zimshelf.desktop</launchable>
-  <url type="homepage">https://ahmershahdev.github.io/zimshelf/</url>
+  <url type="homepage">https://zimshelf.ahmershah.dev/</url>
   <url type="help">https://github.com/ahmershahdev/zimshelf/wiki/User-Guide</url>
   <url type="bugtracker">https://github.com/ahmershahdev/zimshelf/issues</url>
   <url type="contact">https://github.com/ahmershahdev/zimshelf/wiki#maintainer-and-support</url>

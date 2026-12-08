@@ -4,7 +4,7 @@
 
 ZimShelf is a Linux desktop reader for ZIM archives. Open an archive from disk, search saved archives, and keep reading positions, bookmarks, highlights, and collections on your device. The Kiwix catalogue lets you find and download archives for offline reading.
 
-[Download ZimShelf](https://github.com/ahmershahdev/zimshelf/releases) · [Source repository](https://github.com/ahmershahdev/zimshelf) · [Project site](https://ahmershahdev.github.io/zimshelf/)
+[Download ZimShelf](https://github.com/ahmershahdev/zimshelf/releases) · [Source repository](https://github.com/ahmershahdev/zimshelf) · [Project site](https://zimshelf.ahmershah.dev/)
 
 ![The native ZimShelf reader displaying the Field atlas sample with search and reading controls](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/docs/images/reader.png)
 

@@ -54,7 +54,7 @@ CTest and Docker Compose run five user journeys covering the reader, curator, li
 - [Entity-relationship diagram](https://github.com/ahmershahdev/zimshelf/wiki/Architecture#data-model)
 - [Testing](https://github.com/ahmershahdev/zimshelf/wiki/Testing)
 - [Releases](https://github.com/ahmershahdev/zimshelf/releases)
-- [Project website](https://ahmershahdev.github.io/zimshelf/)
+- [Project website](https://zimshelf.ahmershah.dev/)
 - [Syed Ahmer Shah, maintainer](https://ahmershah.dev/)
 - [support@ahmershah.dev](mailto:support@ahmershah.dev)
 - [Security policy](https://github.com/ahmershahdev/zimshelf/blob/main/SECURITY.md)
