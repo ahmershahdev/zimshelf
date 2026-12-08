@@ -1013,10 +1013,12 @@ Controls.ApplicationWindow {
                                 return
                             request.action = WebEngineNavigationRequest.IgnoreRequest
                             if (request.isMainFrame)
-                                window.articleError = qsTr("This link points outside the open archive.")
+                                window.notice = qsTr("This link points outside the open archive.")
                         }
 
                         onLoadingChanged: function (load) {
+                            if (!window.archive.owns(load.url))
+                                return
                             if (load.status === WebEngineView.LoadStartedStatus) {
                                 window.saveReadingPosition()
                                 readingRestore.stop()
@@ -1025,13 +1027,13 @@ Controls.ApplicationWindow {
                                 window.articleError = ""
                                 window.notice = ""
                             }
-                            if (window.resetReaderHistory && window.archive.owns(load.url)
+                            if (window.resetReaderHistory
                                     && (load.status === WebEngineView.LoadSucceededStatus
                                         || load.status === WebEngineView.LoadFailedStatus)) {
                                 history.clear()
                                 window.resetReaderHistory = false
                             }
-                            if (load.status === WebEngineView.LoadSucceededStatus && window.archive.owns(load.url)) {
+                            if (load.status === WebEngineView.LoadSucceededStatus) {
                                 window.applyReaderPreferences()
                                 window.startReading(load.url)
                                 window.applyHighlights()

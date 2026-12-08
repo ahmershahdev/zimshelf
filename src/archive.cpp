@@ -264,7 +264,6 @@ void ArchiveReader::requestStarted(QWebEngineUrlRequestJob *job)
         auto mimeType = QByteArray::fromStdString(item.getMimetype());
         auto data = QByteArray(blob.data(), static_cast<qsizetype>(blob.size()));
         if (mimeType.split(';').first().trimmed().compare("text/html", Qt::CaseInsensitive) == 0) {
-            // Keep the archive's doctype and declarations in place.
             static const QRegularExpression closingHead(QStringLiteral(R"(</head\s*>)"),
                                                          QRegularExpression::CaseInsensitiveOption);
             const auto match = closingHead.match(QString::fromLatin1(data.left(32768)));
