@@ -30,7 +30,11 @@ python3 tests/coverage_report.py . build
 
 GCC measures C++ line and branch coverage. The QML interface, HTML, and platform behavior use separate verification paths.
 
-## ZimShelf 0.2.0 verification
+## Verification after the reader and QA update
+
+All five journeys passed across the Debian 13 release build runs. The Qt reader passed on a targeted rerun, and the download fixture verified pause, discard, and byte-for-byte resumption. Docker Desktop interrupted the combined container run, and the instrumented reader hit a WebEngine startup timeout on its separate rerun.
+
+## Historical ZimShelf 0.2.0 coverage
 
 All four journeys passed in separate network-isolated Debian 13 containers. The catalogue journey verified byte-for-byte download resumption against the local HTTPS fixture.
 

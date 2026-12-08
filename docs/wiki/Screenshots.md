@@ -1,11 +1,25 @@
 # Screenshots
 
-## Reader
+## Reader and search
 
-![Field atlas in the ZimShelf reader and its search panel](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/docs/images/reader.png)
+The sample Field atlas is open beside the current-archive search panel. Reader controls sit above the article.
 
-## Library and storage
+![Field atlas open in the reader with the search panel and article controls](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/docs/images/reader.png)
 
-![The library lists the saved sample archive and gives access to bookmarks, highlights, and collections](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/docs/images/library.png)
+## Library
 
-![The Storage view shows archive health, local usage and available disk space](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/docs/images/storage.png)
+Open saved archives or switch to bookmarks, the Kiwix catalogue, collections, highlights, or storage.
+
+![Library with saved archives and tabs for bookmarks, catalogue, collections, highlights, and storage](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/docs/images/library.png)
+
+## Storage
+
+Review archive health, local file sizes, free space, and unfinished downloads.
+
+![Storage showing archive health, local usage, and available space](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/docs/images/storage.png)
+
+## About
+
+Choose the ZimShelf logo or press **F1** for the version and maintainer links.
+
+![About ZimShelf dialog with the installed version, owner website, and support email](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/docs/images/about.png)

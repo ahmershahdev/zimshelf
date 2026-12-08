@@ -14,8 +14,24 @@
     <p>Search across saved archives, bookmark your reading position, highlight passages, and organize articles with notes. Browse the Kiwix catalogue and track storage or unfinished downloads in the library.</p>
   </description>
   <launchable type="desktop-id">io.github.ahmershahdev.zimshelf.desktop</launchable>
-  <url type="homepage">https://github.com/ahmershahdev/zimshelf</url>
+  <url type="homepage">https://ahmershahdev.github.io/zimshelf/</url>
+  <url type="help">https://github.com/ahmershahdev/zimshelf/wiki/User-Guide</url>
   <url type="bugtracker">https://github.com/ahmershahdev/zimshelf/issues</url>
+  <url type="contact">https://github.com/ahmershahdev/zimshelf/wiki#maintainer-and-support</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The Field atlas sample in the reader</caption>
+      <image type="source">https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/docs/images/reader.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Saved archives and reading lists in the library</caption>
+      <image type="source">https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/docs/images/library.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Archive health and disk usage in Storage</caption>
+      <image type="source">https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/docs/images/storage.png</image>
+    </screenshot>
+  </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
     <release version="0.2.0" date="2026-12-07">

@@ -2,9 +2,11 @@
 
 ## Read ZIM archives offline
 
-ZimShelf is a Linux desktop reader for ZIM archives. Open a file, search your collection, and save reading positions, bookmarks, and highlights locally.
+ZimShelf is a Linux desktop reader for ZIM archives. Open an archive from disk, search saved archives, and keep reading positions, bookmarks, highlights, and collections on your device. The Kiwix catalogue lets you find and download archives for offline reading.
 
-[Download ZimShelf](https://github.com/ahmershahdev/zimshelf/releases) · [Project site](https://ahmershahdev.github.io/zimshelf/) · [Project details](http://ahmershah.dev/projects/zimshelf)
+[Download ZimShelf](https://github.com/ahmershahdev/zimshelf/releases) · [Source repository](https://github.com/ahmershahdev/zimshelf) · [Project site](https://ahmershahdev.github.io/zimshelf/)
+
+![The native ZimShelf reader displaying the Field atlas sample with search and reading controls](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/docs/images/reader.png)
 
 ## Find what you need
 
@@ -12,8 +14,10 @@ ZimShelf is a Linux desktop reader for ZIM archives. Open a file, search your co
 | --- | --- |
 | [User Guide](User-Guide) | Opening an archive, searching, saving passages, and managing downloads |
 | [Screenshots](Screenshots) | The reader, library, and storage panel |
-| [Architecture](Architecture) | Application flow and a Mermaid diagram of the data model |
-| [Testing](Testing) | Docker user journeys and measured C++ coverage |
+| [Architecture](Architecture) | Technology stack, application flow, ERD, and download lifecycle |
+| [Testing](Testing) | Five user journeys, local fixtures, and C++ coverage |
 | [Releasing](Releasing) | Building the Debian package and Flatpak |
 
-Use the [public issue tracker](https://github.com/ahmershahdev/zimshelf/issues) for ordinary bugs and the [security page](https://github.com/ahmershahdev/zimshelf/security) for vulnerability reports.
+## Maintainer and support
+
+Syed Ahmer Shah maintains ZimShelf. Email [support@ahmershah.dev](mailto:support@ahmershah.dev) for general support. Use the issue tracker for bugs and feature requests and the security policy for private vulnerability reports. [Owner website](https://ahmershah.dev/) · [GitHub Issues](https://github.com/ahmershahdev/zimshelf/issues) · [Security policy](https://github.com/ahmershahdev/zimshelf/blob/main/SECURITY.md)

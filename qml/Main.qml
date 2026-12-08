@@ -520,6 +520,43 @@ Controls.ApplicationWindow {
         }
     }
 
+    Controls.Dialog {
+        id: aboutDialog
+        anchors.centerIn: parent
+        width: Math.min(parent.width - 24, 400)
+        title: qsTr("About ZimShelf")
+        modal: true
+        standardButtons: Controls.Dialog.Close
+
+        contentItem: ColumnLayout {
+            spacing: 10
+
+            ShelfLabel {
+                Layout.fillWidth: true
+                text: qsTr("Version %1").arg(Qt.application.version)
+            }
+
+            ShelfLabel {
+                Layout.fillWidth: true
+                text: qsTr("Maintained by Syed Ahmer Shah")
+                wrapMode: Text.WordWrap
+            }
+
+            ShelfButton {
+                text: "ahmershah.dev"
+                Accessible.name: qsTr("Maintainer website, %1").arg(text)
+                onClicked: Qt.openUrlExternally("https://ahmershah.dev/")
+            }
+
+            ShelfButton {
+                text: "support@ahmershah.dev"
+                Accessible.name: qsTr("Email support, %1").arg(text)
+                onClicked: Qt.openUrlExternally("mailto:support@ahmershah.dev")
+            }
+        }
+    }
+
+    Shortcut { sequence: "F1"; onActivated: aboutDialog.open() }
     Shortcut { sequence: StandardKey.Open; onActivated: filePicker.open() }
     Shortcut { sequence: StandardKey.Find; onActivated: window.focusSearch() }
     Shortcut { sequence: StandardKey.Quit; onActivated: window.close() }
@@ -561,20 +598,47 @@ Controls.ApplicationWindow {
                 anchors.rightMargin: anchors.leftMargin
                 spacing: window.compact ? 6 : 12
 
-                Image {
-                    Layout.preferredWidth: window.compact ? 28 : 36
-                    Layout.preferredHeight: width
-                    source: "qrc:/assets/zimshelf-logo.png"
-                    sourceSize.width: 72
-                    sourceSize.height: 72
-                    fillMode: Image.PreserveAspectFit
-                }
-
-                ShelfLabel {
+                Controls.AbstractButton {
+                    id: aboutButton
                     text: "ZimShelf"
-                    color: window.ink
-                    font.pixelSize: window.compact ? 16 : 19
-                    font.weight: Font.DemiBold
+                    Accessible.name: qsTr("About ZimShelf")
+                    hoverEnabled: true
+                    focusPolicy: Qt.StrongFocus
+                    padding: 0
+                    implicitWidth: contentItem.implicitWidth
+                    implicitHeight: contentItem.implicitHeight + 8
+                    onClicked: aboutDialog.open()
+
+                    Controls.ToolTip.visible: hovered
+                    Controls.ToolTip.delay: 600
+                    Controls.ToolTip.text: Accessible.name
+
+                    background: Rectangle {
+                        radius: 8
+                        color: aboutButton.hovered || aboutButton.down ? window.surface : "transparent"
+                        border.width: aboutButton.visualFocus ? 1 : 0
+                        border.color: window.accent
+                    }
+
+                    contentItem: RowLayout {
+                        spacing: window.compact ? 6 : 12
+
+                        Image {
+                            Layout.preferredWidth: window.compact ? 28 : 36
+                            Layout.preferredHeight: Layout.preferredWidth
+                            source: "qrc:/assets/zimshelf-logo.png"
+                            sourceSize.width: 72
+                            sourceSize.height: 72
+                            fillMode: Image.PreserveAspectFit
+                        }
+
+                        ShelfLabel {
+                            text: aboutButton.text
+                            color: window.ink
+                            font.pixelSize: window.compact ? 16 : 19
+                            font.weight: Font.DemiBold
+                        }
+                    }
                 }
 
                 Item { Layout.fillWidth: true }

@@ -1,14 +1,23 @@
 # ZimShelf
 
-> ZimShelf is an open-source Linux desktop app for reading and organizing ZIM archives offline.
+> ZimShelf is an independent, open-source Linux desktop app for reading, searching, and organizing ZIM archives offline.
 
-The Qt and Kirigami reader supports current-archive and library search, archive and language filters, reading position, bookmarks, highlights, collections with notes, and reader preferences. The Kiwix catalogue streams archives over HTTPS and can resume compatible partial downloads. Library Storage reports file health and disk usage.
+The C++17 and QML app uses Qt, Kirigami, WebEngine, and libzim. Reading data stays on the device. Kiwix catalogue browsing and archive downloads use HTTPS.
 
 ## Documentation
 
-- [README](https://github.com/ahmershahdev/zimshelf#readme) covers setup and key features.
-- [Expanded reference](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/llms-full.txt) covers behavior, architecture and development.
-- [Wiki](https://github.com/ahmershahdev/zimshelf/wiki) explains usage, data relationships, Docker journeys and packaging.
-- [Releases](https://github.com/ahmershahdev/zimshelf/releases) lists versions and binaries.
-- [Security policy](https://github.com/ahmershahdev/zimshelf/blob/main/SECURITY.md) describes security boundaries and reporting.
-- [License](https://github.com/ahmershahdev/zimshelf/blob/main/LICENSE) contains the GNU General Public License version 3 text.
+- [README and setup](https://github.com/ahmershahdev/zimshelf#readme)
+- [Expanded reference](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/llms-full.txt)
+- [User guide](https://github.com/ahmershahdev/zimshelf/wiki/User-Guide)
+- [Screenshots](https://github.com/ahmershahdev/zimshelf/wiki/Screenshots)
+- [Architecture, technology stack, and ERD](https://github.com/ahmershahdev/zimshelf/wiki/Architecture)
+- [Integration testing](https://github.com/ahmershahdev/zimshelf/wiki/Testing)
+- [Releases and Debian packages](https://github.com/ahmershahdev/zimshelf/releases)
+- [Security policy](https://github.com/ahmershahdev/zimshelf/blob/main/SECURITY.md)
+- [GPL-3.0 license text](https://github.com/ahmershahdev/zimshelf/blob/main/LICENSE)
+
+## Project and support
+
+- [Project website](https://ahmershahdev.github.io/zimshelf/)
+- [Syed Ahmer Shah, maintainer](https://ahmershah.dev/)
+- [support@ahmershah.dev](mailto:support@ahmershah.dev)
