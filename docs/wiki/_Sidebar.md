@@ -12,6 +12,6 @@
 
 **Project links**
 
-- [Project site](https://ahmershahdev.github.io/zimshelf/)
+- [Project site](https://zimshelf.ahmershah.dev/)
 - [Owner website](https://ahmershah.dev/)
 - [Support email](mailto:support@ahmershah.dev)

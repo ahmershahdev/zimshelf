@@ -1,5 +1,7 @@
 # Security policy
 
+Project documentation and release links are available on the [official ZimShelf website](https://zimshelf.ahmershah.dev/).
+
 ## Supported version
 
 ZimShelf is in early development. Security fixes target `main` and are delivered through release updates. Use a maintained Linux distribution and keep its Qt WebEngine packages current.
