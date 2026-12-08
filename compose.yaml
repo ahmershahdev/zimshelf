@@ -1,13 +1,16 @@
 name: zimshelf-qa
 
 x-persona: &persona
-  image: zimshelf-qa:local
+  image: ${ZIMSHELF_QA_IMAGE:-zimshelf-qa:local}
   build:
     context: .
     dockerfile: tests/Dockerfile
   network_mode: none
+  environment:
+    GCOV_PREFIX: /opt/zimshelf-coverage/counters
+    GCOV_PREFIX_STRIP: "2"
   volumes:
-    - coverage-build:/opt/zimshelf-build
+    - coverage-build:/opt/zimshelf-coverage
 
 services:
   reader:
@@ -22,6 +25,9 @@ services:
   downloader:
     <<: *persona
     command: [ctest, --test-dir, /opt/zimshelf-build, --output-on-failure, -R, ^journey-downloader$]
+  returning-reader:
+    <<: *persona
+    command: [ctest, --test-dir, /opt/zimshelf-build, --output-on-failure, -R, ^journey-returning-reader$]
   coverage:
     <<: *persona
     depends_on:
@@ -33,7 +39,14 @@ services:
         condition: service_completed_successfully
       downloader:
         condition: service_completed_successfully
-    command: [python3, /opt/zimshelf/tests/coverage_report.py, /opt/zimshelf, /opt/zimshelf-build]
+      returning-reader:
+        condition: service_completed_successfully
+    command:
+      - sh
+      - -ec
+      - |
+        cp -r /opt/zimshelf-coverage/counters/. /opt/zimshelf-build/
+        exec python3 /opt/zimshelf/tests/coverage_report.py /opt/zimshelf /opt/zimshelf-build
 
 volumes:
   coverage-build:

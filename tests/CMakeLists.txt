@@ -4,7 +4,7 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_executable(zimshelf-journey journeys.cpp)
 target_link_libraries(zimshelf-journey PRIVATE zimshelf_core)
 
-foreach(persona IN ITEMS reader curator librarian downloader)
+foreach(persona IN ITEMS reader curator librarian downloader returning-reader)
     add_test(NAME journey-${persona}
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/journey.py"
             "${persona}" "$<TARGET_FILE:zimshelf-journey>" "$<TARGET_FILE:zimshelf>"

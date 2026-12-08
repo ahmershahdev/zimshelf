@@ -1,13 +1,14 @@
 # Testing and coverage
 
-The Docker Compose suite runs four isolated user journeys. The reader uses the actual Qt window under Xvfb. Each journey creates fresh settings and its own copies of the test archives.
+The Docker Compose suite runs five isolated user journeys. The reader uses the actual Qt window under Xvfb. Each journey creates fresh settings and its own copies of the test archives.
 
 | Journey | Checks |
 | --- | --- |
-| Reader | Archive links, search, reader preferences, selection highlights and restart restoration |
+| Reader | Archive links, blocked external navigation, search, preferences, bookmarks, selection highlights and restart restoration |
 | Curator | Collections, article order, notes, duplicate prevention, bookmarks and highlights |
 | Librarian | Cross-archive search, language metadata, missing and invalid files, storage information |
-| Downloader | HTTPS catalogue, duplicate request coalescing, progress, pause, resume and downloaded bytes |
+| Downloader | HTTPS catalogue, pagination, retry, duplicate request coalescing, progress, pause, discard, resume and downloaded bytes |
+| Returning reader | Missing and invalid archive recovery, superseded searches, shortcut removal, retained bookmarks and reopening |
 
 ## Run in Docker
 
@@ -16,7 +17,7 @@ docker compose build reader
 docker compose up --no-build
 ```
 
-The coverage service starts after all four journeys succeed. For a fresh coverage run, set `ZIMSHELF_QA_BUILD_VOLUME` to a new Docker volume name before starting Compose. The downloader journey uses a local HTTPS fixture with byte-range support. The Compose test containers have no external network access.
+The coverage service starts after all five journeys succeed. The shared volume holds coverage counters, so each journey uses the executable from the rebuilt image. Set `ZIMSHELF_QA_BUILD_VOLUME` to a new Docker volume name for fresh counters. The downloader journey uses a local HTTPS fixture with byte-range support. The Compose test containers have no external network access.
 
 ## Run on Linux
 

@@ -146,11 +146,19 @@ void downloader(const QUrl &source, const QUrl &feed, const QString &certificate
     QUrl url;
     {
         Catalog catalog(feed);
-        catalog.search({});
-        catalog.search({});
+        catalog.search("error");
+        waitFor([&] { return !catalog.loading(); }, "Read the malformed catalogue response");
+        check(!catalog.catalogError().isEmpty() && catalog.entries().isEmpty(), "Report a malformed catalogue");
+        catalog.search("spores + ferns & moss");
+        catalog.search("spores + ferns & moss");
         waitFor([&] { return !catalog.loading(); }, "Load the catalogue");
-        check(catalog.entries().size() == 1, "Read one catalogue entry");
+        check(catalog.catalogError().isEmpty() && catalog.entries().size() == 1 && catalog.hasMore(),
+              "Recover from an error and read the first page");
         url = catalog.entries().first().toMap().value("url").toUrl();
+        catalog.loadMore();
+        waitFor([&] { return !catalog.loading(); }, "Load the second catalogue page");
+        check(catalog.entries().size() == 2 && !catalog.hasMore(), "Append results and stop at the last page");
+        const auto spare = catalog.entries().last().toMap().value("url").toUrl();
         bool reported = false;
         QObject::connect(&catalog, &Catalog::downloadChanged, &catalog, [&] {
             reported |= catalog.downloading() && catalog.progress() > 0 && catalog.progress() < 1;
@@ -160,8 +168,18 @@ void downloader(const QUrl &source, const QUrl &feed, const QString &certificate
         catalog.cancelDownload();
         waitFor([&] { return !catalog.downloading(); }, "Pause an active download");
         check(catalog.pausedDownloads().size() == 1, "Keep the partial archive");
+        reported = false;
+        catalog.download(spare);
+        waitFor([&] { return reported; }, "Publish progress for a second download");
+        catalog.cancelDownload();
+        waitFor([&] { return !catalog.downloading(); }, "Pause the second download");
+        check(catalog.pausedDownloads().size() == 2, "Keep both paused transfers");
+        catalog.discardDownload(spare);
+        check(catalog.pausedDownloads().size() == 1, "Discard only the selected transfer");
     }
     Catalog catalog(feed);
+    ShelfStore shelf;
+    QObject::connect(&catalog, &Catalog::archiveSaved, &shelf, &ShelfStore::rememberArchive);
     check(catalog.pausedDownloads().size() == 1, "Discover partial files in a new catalogue instance");
     catalog.download(url);
     waitFor([&] { return !catalog.downloading(); }, "Resume and finish a download");
@@ -170,6 +188,42 @@ void downloader(const QUrl &source, const QUrl &feed, const QString &certificate
     check(original.open(QIODevice::ReadOnly) && downloaded.open(QIODevice::ReadOnly)
               && downloaded.readAll() == original.readAll(), "Save the complete archive without changing bytes");
     check(catalog.pausedDownloads().isEmpty(), "Remove the completed transfer from the queue");
+    check(shelf.archives().size() == 1 && shelf.archives().first().toMap().value("source").toUrl() == catalog.savedArchive(),
+          "Register the finished archive in the library");
+    ArchiveReader archive;
+    check(archive.open(catalog.savedArchive()) && archive.owns(archive.home()), "Open the downloaded archive offline");
+}
+
+void returningReader(const QUrl &first, const QUrl &second, const QUrl &missing, const QUrl &invalid)
+{
+    ArchiveReader archive;
+    check(archive.open(first), "Open the first archive");
+    const auto originalHome = archive.home();
+    check(!archive.open(missing) && !archive.error().isEmpty(), "Report a missing archive");
+    check(!archive.open(invalid) && !archive.error().isEmpty(), "Report an invalid archive");
+    check(archive.source() == first && archive.home() == originalHome, "Keep reading after a failed open");
+    check(archive.open(second) && archive.error().isEmpty(), "Recover by opening another archive");
+    check(!archive.owns(originalHome), "Use a different reader origin after switching archives");
+
+    archive.search("spores");
+    archive.search("no-such-article-4e84cf");
+    waitFor([&] { return !archive.searching(); }, "Finish the latest search");
+    check(archive.results().isEmpty(), "Keep results from superseded searches out of the reader");
+
+    {
+        ShelfStore shelf;
+        shelf.rememberArchive(first, "Field atlas");
+        shelf.saveReadingPosition(first, fern, 0.53);
+        shelf.setBookmark(first, fern, "Fern Field Notes", "Field atlas", true, 0.53);
+        shelf.removeArchive(first);
+        check(shelf.archives().isEmpty() && QFile::exists(first.toLocalFile()), "Remove only the library shortcut");
+    }
+    ShelfStore shelf;
+    check(shelf.archives().isEmpty() && shelf.bookmarks().size() == 1, "Restore the bookmark after removal");
+    check(shelf.readingPosition(first).value("article").toString() == fern, "Retain the reading checkpoint");
+    check(archive.open(shelf.bookmarks().first().toMap().value("source").toUrl()), "Reopen the bookmarked archive");
+    shelf.rememberArchive(archive.source(), archive.title());
+    check(shelf.archives().size() == 1 && archive.owns(archive.articleUrl(fern)), "Restore access to the archived article");
 }
 }
 
@@ -191,6 +245,8 @@ int main(int argc, char **argv)
         librarian(first, second, QUrl::fromLocalFile(args.at(4)), QUrl::fromLocalFile(args.at(5)));
     } else if (persona == "downloader") {
         downloader(first, QUrl(args.at(4)), args.at(5));
+    } else if (persona == "returning-reader") {
+        returningReader(first, second, QUrl::fromLocalFile(args.at(4)), QUrl::fromLocalFile(args.at(5)));
     } else {
         qFatal("Unknown test persona");
     }

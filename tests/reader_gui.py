@@ -18,10 +18,13 @@ with socket.socket() as listener:
     debug_port = listener.getsockname()[1]
 settings.parent.mkdir(parents=True, exist_ok=True)
 settings.write_text("[reader]\nfontSize=21\nlineSpacing=185\ndark=true\n")
-env = dict(os.environ, LANG="C.UTF-8", QTWEBENGINE_DISABLE_SANDBOX="1",
-           QTWEBENGINE_REMOTE_DEBUGGING=str(debug_port), QTWEBENGINE_CHROMIUM_FLAGS="--disable-dev-shm-usage",
-           LIBGL_ALWAYS_SOFTWARE="1")
-proc = ws = None
+runtime = state / "runtime"
+runtime.mkdir(mode=0o700)
+env = dict(os.environ, LANG="C.UTF-8", XDG_RUNTIME_DIR=str(runtime), QT_QPA_PLATFORM="xcb",
+           QTWEBENGINE_DISABLE_SANDBOX="1", QTWEBENGINE_REMOTE_DEBUGGING=str(debug_port),
+           QTWEBENGINE_CHROMIUM_FLAGS="--disable-dev-shm-usage --disable-gpu",
+           LIBGL_ALWAYS_SOFTWARE="1", LP_NUM_THREADS="2")
+proc = ws = wid = None
 sequence = itertools.count(1)
 
 def wait_for(check, name, timeout=30):
@@ -49,9 +52,12 @@ def js(expression):
 
 def start():
     global proc, ws, wid
+    wid = None
     with (state / "app.log").open("ab") as log:
         proc = subprocess.Popen([app, "--", archive], env=env, stdout=log, stderr=log)
     def window():
+        if proc.poll() is not None:
+            raise RuntimeError(f"The reader exited with status {proc.returncode} before showing a window")
         return subprocess.check_output(["xdotool", "search", "--onlyvisible", "--name", "ZimShelf"],
                       env=env, text=True, stderr=subprocess.DEVNULL).splitlines()[-1]
     wid = wait_for(window, "Native window", timeout=90)
@@ -67,8 +73,10 @@ def stop():
         ws.close()
         ws = None
     if proc:
-        if proc.poll() is None:
+        if proc.poll() is None and wid:
             subprocess.run(["xdotool", "key", "--clearmodifiers", "ctrl+q"], env=env, check=False)
+        elif proc.poll() is None:
+            proc.terminate()
         try:
             proc.wait(timeout=30)
         except subprocess.TimeoutExpired:
@@ -85,8 +93,17 @@ try:
     wait_for(lambda: js("document.title") == "Field atlas", "Field atlas did not load")
     wait_for(lambda: js("document.documentElement.hasAttribute('data-zimshelf-dark')"), "Dark pages not applied")
     assert js("getComputedStyle(document.body).fontSize") == "21px"
-    cdp("Page.navigate", url=js("new URL('topics/fern.html',location.href).href"))
+    js("document.querySelector('a[href^=\"topics/fern.html\"]').click()")
     wait_for(lambda: js("document.title") == "Fern Field Notes", "Fern article did not open")
+    article_url = js("location.href")
+    js("""(() => {
+        const link = document.createElement('a');
+        link.href = 'https://example.invalid/';
+        document.body.append(link);
+        link.click();
+        link.remove();
+    })()""")
+    assert js("location.href") == article_url, "An outside link replaced the article"
     assert js("""(() => {
         const p = document.querySelector('main p') || document.querySelector('p');
         const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
@@ -104,7 +121,8 @@ try:
     wait_for(lambda: "[highlights]" in settings.read_text(), "Highlight did not persist")
     wait_for(lambda: js("CSS.highlights.get('zimshelf-saved')?.size === 1"), "Highlight was not painted")
     js("window.scrollTo(0,(document.scrollingElement.scrollHeight-innerHeight)*.53)")
-    wait_for(lambda: js("window.scrollY>50"), "Could not scroll article")
+    wait_for(lambda: js("Math.abs(window.scrollY/(document.scrollingElement.scrollHeight-innerHeight)-.53)<.02"),
+             "Could not scroll article to the bookmark position")
     keys("ctrl+d")
     wait_for(lambda: "[bookmarks]" in settings.read_text(), "Bookmark did not persist")
     time.sleep(.9)
@@ -114,10 +132,16 @@ try:
     wait_for(lambda: js("CSS.highlights.get('zimshelf-saved')?.size === 1"), "Highlight was not restored")
     wait_for(lambda: js("window.scrollY/(document.scrollingElement.scrollHeight-innerHeight)>.44"),
              "Continue reading did not restore scroll")
-    print("Verified native highlight capture, painting and restart persistence, bookmark save, and continue reading.", flush=True)
+    print("Verified article links, saving after a blocked external link, highlight painting, and reading position after restart.",
+          flush=True)
 except Exception:
     print((state / "app.log").read_text(), flush=True)
     print(settings.read_text(), flush=True)
     raise
 finally:
-    stop()
+    failed = sys.exc_info()[0] is not None
+    try:
+        stop()
+    except RuntimeError:
+        if not failed:
+            raise

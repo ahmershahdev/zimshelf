@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 import os
 from pathlib import Path
 import shutil
@@ -10,7 +11,6 @@ import subprocess
 import sys
 import tempfile
 import threading
-import time
 import zlib
 
 
@@ -37,23 +37,30 @@ def catalogue(source, temporary):
     ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     data = source.read_bytes()
     validator = '"field-atlas-test"'
-    requests = {"catalogue": 0, "resumed": False}
+    pages, offsets = [], []
+    closing = threading.Event()
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            if self.path.startswith("/entries?"):
-                requests["catalogue"] += 1
-                xml = (
-                    '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Field atlas</title>'
+            request = urlsplit(self.path)
+            if request.path == "/entries":
+                params = parse_qs(request.query)
+                query = params.get("q", [""])[0]
+                start = int(params["start"][0])
+                pages.append((query, start))
+                filename = "atlas.zim" if start == 0 else "spare.zim"
+                xml = b"Not an Atom feed" if query == "error" else (
+                    '<feed xmlns="http://www.w3.org/2005/Atom" xmlns:os="http://a9.com/-/spec/opensearch/1.1/">'
+                    '<os:totalResults>2</os:totalResults><entry><title>Field atlas</title>'
                     '<link rel="http://opds-spec.org/acquisition/open-access" type="application/x-zim" '
-                    f'href="/atlas.zim" length="{len(data)}"/></entry></feed>'
+                    f'href="/{filename}" length="{len(data)}"/></entry></feed>'
                 ).encode()
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(xml)))
                 self.end_headers()
                 self.wfile.write(xml)
                 return
-            if self.path != "/atlas.zim":
+            if request.path not in ("/atlas.zim", "/spare.zim"):
                 self.send_error(404)
                 return
             offset = 0
@@ -62,11 +69,11 @@ def catalogue(source, temporary):
                 if self.headers.get("If-Range") != validator or not 0 < offset < len(data):
                     self.send_error(412)
                     return
-                requests["resumed"] = True
                 self.send_response(206)
                 self.send_header("Content-Range", f"bytes {offset}-{len(data) - 1}/{len(data)}")
             else:
                 self.send_response(200)
+            offsets.append((request.path, offset))
             self.send_header("ETag", validator)
             self.send_header("Content-Length", str(len(data) - offset))
             self.end_headers()
@@ -75,9 +82,9 @@ def catalogue(source, temporary):
                     split = min(2048, len(data) // 2)
                     self.wfile.write(data[:split])
                     self.wfile.flush()
-                    time.sleep(1)
-                    offset = split
-                self.wfile.write(data[offset:])
+                    closing.wait(timeout=30)
+                else:
+                    self.wfile.write(data[offset:])
             except (BrokenPipeError, ConnectionResetError, ssl.SSLError):
                 pass
 
@@ -89,8 +96,10 @@ def catalogue(source, temporary):
         worker.start()
         try:
             yield f"https://localhost:{server.server_port}/entries", cert
-            assert requests == {"catalogue": 1, "resumed": True}, requests
+            assert pages == [("error", 0), ("spores + ferns & moss", 0), ("spores + ferns & moss", 1)], pages
+            assert offsets == [("/atlas.zim", 0), ("/spare.zim", 0), ("/atlas.zim", min(2048, len(data) // 2))], offsets
         finally:
+            closing.set()
             server.shutdown()
             worker.join()
 
