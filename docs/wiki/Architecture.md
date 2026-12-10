@@ -135,6 +135,8 @@ stateDiagram-v2
 
 A full response to a resume request starts the file from the beginning. Before registering a finished archive in the library, ZimShelf checks its size when known and confirms that libzim can open it.
 
+Opening an archive does not verify its internal checksum. If a server ignores `If-Range`, omits the ETag on its partial response and offers a different file of exactly the same size, the pieces can be joined without an error. Run `zimcheck -C archive.zim` to verify a resumed download. [Half a file is only useful if it's the same file](https://ahmershah.dev/blogs/half-a-file-is-only-useful-if-its-the-same-file) describes the six cases that were tested.
+
 ## Source map
 
 | Component | Implementation |

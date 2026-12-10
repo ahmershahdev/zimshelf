@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Kept bookmarking and highlighting available after the reader blocks a link outside the archive.
+- Added the returning-reader journey and broader checks for catalogue pagination, partial downloads and archive recovery.
+- Documented that a resumed download is not checked against the archive's internal checksum.
+- Published the project site, a walkthrough video, a case study and an article on resuming downloads.
+
 ## 0.2.0
 
 - Added cross-archive collections with notes, saved highlights, and bookmarks that remember scroll position.

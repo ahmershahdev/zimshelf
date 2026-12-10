@@ -8,6 +8,13 @@ ZimShelf is a Linux desktop reader for ZIM archives. Open an archive from disk, 
 
 ![The native ZimShelf reader displaying the Field atlas sample with search and reading controls](https://raw.githubusercontent.com/ahmershahdev/zimshelf/main/docs/images/reader.png)
 
+## Watch and read
+
+- [Project page](https://ahmershah.dev/projects/zimshelf) with screenshots
+- [Walkthrough video (1:38)](https://ahmershah.dev/projects/zimshelf/walkthrough-720.mp4): downloading, pausing, searching, highlighting and collecting
+- [Case study](https://ahmershah.dev/blogs/zimshelf-case-study-offline-zim-reader-for-linux): how ZimShelf is built and tested, and what comes next
+- [Half a file is only useful if it's the same file](https://ahmershah.dev/blogs/half-a-file-is-only-useful-if-its-the-same-file): how paused downloads resume safely
+
 ## Find what you need
 
 | Page | What it covers |
