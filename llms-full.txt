@@ -18,7 +18,7 @@ ZimShelf is an independent, open-source Linux desktop reader for local ZIM archi
 - Archive and article identity combine a local file URL with an archive-scoped article reference. QSettings stores library shortcuts, checkpoints, bookmarks, highlights, collection items, preferences, and resumable download metadata.
 - Article bodies and indexes live inside the ZIM file. Collection order follows the stored item list. Highlights use a quote, nearby text, and a text offset to locate a passage again.
 - `QStandardPaths::AppLocalDataLocation` determines the `archives` download directory. The app stores downloaded ZIM files and validated partial transfers there. The Storage view reports local archive health, sizes, and free disk space.
-- OPDS results use pagination. Downloads use HTTPS, resume requests use `Range` and `If-Range`, and a full response to a resume request starts a new copy of the file. ZimShelf registers the finished file once libzim can open it.
+- OPDS results use pagination. Downloads use HTTPS, resume requests use `Range` and `If-Range`, and a full response to a resume request starts a new copy of the file. ZimShelf registers the finished file once libzim can open it. It does not verify the archive's internal checksum, so `zimcheck -C` is the way to check a file after a resumed download.
 - The project is a desktop app with local settings. Its project site and GitHub documentation are separate from the offline reader.
 
 ## Source and security
@@ -55,6 +55,10 @@ CTest and Docker Compose run five user journeys covering the reader, curator, li
 - [Testing](https://github.com/ahmershahdev/zimshelf/wiki/Testing)
 - [Releases](https://github.com/ahmershahdev/zimshelf/releases)
 - [Project website](https://zimshelf.ahmershah.dev/)
+- [Project page with screenshots](https://ahmershah.dev/projects/zimshelf)
+- [Walkthrough video, 1:38](https://ahmershah.dev/projects/zimshelf/walkthrough-720.mp4)
+- [Case study](https://ahmershah.dev/blogs/zimshelf-case-study-offline-zim-reader-for-linux)
+- [Article: Half a file is only useful if it's the same file](https://ahmershah.dev/blogs/half-a-file-is-only-useful-if-its-the-same-file)
 - [Syed Ahmer Shah, maintainer](https://ahmershah.dev/)
 - [support@ahmershah.dev](mailto:support@ahmershah.dev)
 - [Security policy](https://github.com/ahmershahdev/zimshelf/blob/main/SECURITY.md)

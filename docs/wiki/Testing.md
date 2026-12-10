@@ -30,15 +30,28 @@ python3 tests/coverage_report.py . build
 
 GCC measures C++ line and branch coverage. The QML interface, HTML, and platform behavior use separate verification paths.
 
-## Verification after the reader and QA update
+## Latest results
 
-All five journeys passed across the Debian 13 release build runs. The Qt reader passed on a targeted rerun, and the download fixture verified pause, discard, and byte-for-byte resumption. Docker Desktop interrupted the combined container run, and the instrumented reader hit a WebEngine startup timeout on its separate rerun.
+The full suite ran on 10 December 2026 against the `main` branch, after the 0.2.0 release. All five journeys passed, each in its own network-isolated Debian 13 container.
 
-## Historical ZimShelf 0.2.0 coverage
+| Journey | Result | Time |
+| --- | --- | ---: |
+| Reader | Passed | 181.6 s |
+| Curator | Passed | 6.9 s |
+| Librarian | Passed | 9.3 s |
+| Downloader | Passed | 11.7 s |
+| Returning reader | Passed | 8.3 s |
 
-All four journeys passed in separate network-isolated Debian 13 containers. The catalogue journey verified byte-for-byte download resumption against the local HTTPS fixture.
+The reader journey takes longest because it starts the real Qt WebEngine window under Xvfb with software rendering.
 
-| C++ coverage | Covered | Percentage |
+| Source file | Lines | Branches |
 | --- | ---: | ---: |
-| Lines | 835 of 1,005 | 83.1% |
-| Branches | 1,241 of 2,890 | 42.9% |
+| `src/main.cpp` | 48 of 49 (98.0%) | 54 of 132 (40.9%) |
+| `src/archive.cpp` | 171 of 212 (80.7%) | 268 of 630 (42.5%) |
+| `src/catalog.cpp` | 324 of 395 (82.0%) | 500 of 1,164 (43.0%) |
+| `src/shelfstore.cpp` | 323 of 349 (92.6%) | 477 of 964 (49.5%) |
+| **Total** | **866 of 1,005 (86.2%)** | **1,299 of 2,890 (44.9%)** |
+
+Branch coverage is lower than line coverage because GCC counts the exception paths that Qt and libzim calls generate, and most of those only run when a file or the network fails in a way the journeys do not simulate.
+
+For comparison, the ZimShelf 0.2.0 release ran four journeys and covered 835 of 1,005 lines (83.1%) and 1,241 of 2,890 branches (42.9%). The returning-reader journey and the extended catalogue checks (pagination, retry and partial downloads) account for the difference.

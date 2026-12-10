@@ -16,6 +16,13 @@ The C++17 and QML app uses Qt, Kirigami, WebEngine, and libzim. Reading data sta
 - [Security policy](https://github.com/ahmershahdev/zimshelf/blob/main/SECURITY.md)
 - [GPL-3.0 license text](https://github.com/ahmershahdev/zimshelf/blob/main/LICENSE)
 
+## Walkthrough and articles
+
+- [Project page with screenshots](https://ahmershah.dev/projects/zimshelf)
+- [Walkthrough video, 1:38](https://ahmershah.dev/projects/zimshelf/walkthrough-720.mp4)
+- [Case study: an offline reader for ZIM archives on Linux](https://ahmershah.dev/blogs/zimshelf-case-study-offline-zim-reader-for-linux)
+- [Article: Half a file is only useful if it's the same file](https://ahmershah.dev/blogs/half-a-file-is-only-useful-if-its-the-same-file)
+
 ## Project and support
 
 - [Project website](https://zimshelf.ahmershah.dev/)
